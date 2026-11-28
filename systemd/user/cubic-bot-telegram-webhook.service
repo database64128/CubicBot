@@ -4,6 +4,7 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
+Type=exec
 WorkingDirectory=%E/cubic-bot-telegram
 ExecStart=/usr/bin/cubic-bot-telegram-webhook
 
