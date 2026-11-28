@@ -109,7 +109,7 @@ Counts text messages and generates the talkative leaderboard.
 
 ## Build
 
-Prerequisites: .NET 10 SDK
+Prerequisites: .NET 11 SDK
 
 ### Build with Release configuration
 
@@ -120,15 +120,17 @@ dotnet build -c Release
 ### Publish as framework-dependent
 
 ```bash
-dotnet publish CubicBot.Telegram.LongPolling -c Release
-dotnet publish CubicBot.Telegram.Webhook -c Release
-dotnet publish CubicBot.Telegram.Tool -c Release
+dotnet publish src/CubicBot.Telegram.LongPolling -c Release
+dotnet publish src/CubicBot.Telegram.Webhook -c Release
+dotnet publish src/CubicBot.Telegram.Tool -c Release
 ```
+
+Publish output is written to `artifacts/publish/<project>/release/`, or `release_<runtime identifier>/` for runtime-specific builds.
 
 ### Publish as self-contained for Linux x64
 
 ```bash
-dotnet publish CubicBot.Telegram.LongPolling -c Release \
+dotnet publish src/CubicBot.Telegram.LongPolling -c Release \
     -p:PublishSingleFile=true \
     -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \
@@ -136,7 +138,7 @@ dotnet publish CubicBot.Telegram.LongPolling -c Release \
     -p:EnableUnsafeUTF7Encoding=false \
     -p:InvariantGlobalization=true \
     -r linux-x64 --self-contained
-dotnet publish CubicBot.Telegram.Webhook -c Release \
+dotnet publish src/CubicBot.Telegram.Webhook -c Release \
     -p:PublishSingleFile=true \
     -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \
@@ -144,7 +146,7 @@ dotnet publish CubicBot.Telegram.Webhook -c Release \
     -p:EnableUnsafeUTF7Encoding=false \
     -p:InvariantGlobalization=true \
     -r linux-x64 --self-contained
-dotnet publish CubicBot.Telegram.Tool -c Release \
+dotnet publish src/CubicBot.Telegram.Tool -c Release \
     -p:PublishSingleFile=true \
     -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \

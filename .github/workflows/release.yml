@@ -23,7 +23,7 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10'
+          dotnet-version: '11'
 
       - name: Restore dependencies
         run: dotnet restore
@@ -81,113 +81,38 @@ jobs:
           dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r osx-x64 --self-contained
 
       # Package
-      - name: Package for Linux
-        if: matrix.os == 'ubuntu-latest'
+      - name: Package release assets
         env:
           ZSTD_CLEVEL: 19
           ZSTD_NBTHREADS: 2
         run: |
-          # CubicBot.Telegram.LongPolling
-          cd src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-app-${{ github.ref_name }}-linux.tar.zst .
-          cd ../linux-arm64/publish
-          tar -acf ../../cubic-bot-telegram-app-${{ github.ref_name }}-linux-arm64.tar.zst .
-          cd ../../linux-x64/publish
-          tar -acf ../../cubic-bot-telegram-app-${{ github.ref_name }}-linux-x64.tar.zst .
-          # CubicBot.Telegram.Webhook
-          cd ../../../../../../CubicBot.Telegram.Webhook/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-webhook-${{ github.ref_name }}-linux.tar.zst .
-          cd ../linux-arm64/publish
-          tar -acf ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-linux-arm64.tar.zst .
-          cd ../../linux-x64/publish
-          tar -acf ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-linux-x64.tar.zst .
-          # CubicBot.Telegram.Tool
-          cd ../../../../../../CubicBot.Telegram.Tool/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-tool-${{ github.ref_name }}-linux.tar.zst .
-          cd ../linux-arm64/publish
-          tar -acf ../../cubic-bot-telegram-tool-${{ github.ref_name }}-linux-arm64.tar.zst .
-          cd ../../linux-x64/publish
-          tar -acf ../../cubic-bot-telegram-tool-${{ github.ref_name }}-linux-x64.tar.zst .
-
-      - name: Package for macOS
-        if: matrix.os == 'macos-latest'
-        env:
-          ZSTD_CLEVEL: 19
-          ZSTD_NBTHREADS: 2
-        run: |
-          # CubicBot.Telegram.LongPolling
-          cd src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-app-${{ github.ref_name }}-osx.tar.zst .
-          cd ../osx-arm64/publish
-          tar -acf ../../cubic-bot-telegram-app-${{ github.ref_name }}-osx-arm64.tar.zst .
-          cd ../../osx-x64/publish
-          tar -acf ../../cubic-bot-telegram-app-${{ github.ref_name }}-osx-x64.tar.zst .
-          # CubicBot.Telegram.Webhook
-          cd ../../../../../../CubicBot.Telegram.Webhook/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-webhook-${{ github.ref_name }}-osx.tar.zst .
-          cd ../osx-arm64/publish
-          tar -acf ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-osx-arm64.tar.zst .
-          cd ../../osx-x64/publish
-          tar -acf ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-osx-x64.tar.zst .
-          # CubicBot.Telegram.Tool
-          cd ../../../../../../CubicBot.Telegram.Tool/bin/Release/net10.0/publish
-          tar -acf ../cubic-bot-telegram-tool-${{ github.ref_name }}-osx.tar.zst .
-          cd ../osx-arm64/publish
-          tar -acf ../../cubic-bot-telegram-tool-${{ github.ref_name }}-osx-arm64.tar.zst .
-          cd ../../osx-x64/publish
-          tar -acf ../../cubic-bot-telegram-tool-${{ github.ref_name }}-osx-x64.tar.zst .
-
-      - name: Package for Windows
-        if: matrix.os == 'windows-latest'
-        run: |
-          # CubicBot.Telegram.LongPolling
-          cd src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish
-          7z a -tzip -mx=9 -mfb=128 ../cubic-bot-telegram-app-${{ github.ref_name }}-windows.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../cubic-bot-telegram-app-${{ github.ref_name }}-windows.7z .
-          cd ../win-arm64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-app-${{ github.ref_name }}-windows-arm64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-app-${{ github.ref_name }}-windows-arm64.7z .
-          cd ../../win-x64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-app-${{ github.ref_name }}-windows-x64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-app-${{ github.ref_name }}-windows-x64.7z .
-          # CubicBot.Telegram.Webhook
-          cd ../../../../../../CubicBot.Telegram.Webhook/bin/Release/net10.0/publish
-          7z a -tzip -mx=9 -mfb=128 ../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows.7z .
-          cd ../win-arm64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows-arm64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows-arm64.7z .
-          cd ../../win-x64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows-x64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-webhook-${{ github.ref_name }}-windows-x64.7z .
-          # CubicBot.Telegram.Tool
-          cd ../../../../../../CubicBot.Telegram.Tool/bin/Release/net10.0/publish
-          7z a -tzip -mx=9 -mfb=128 ../cubic-bot-telegram-tool-${{ github.ref_name }}-windows.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../cubic-bot-telegram-tool-${{ github.ref_name }}-windows.7z .
-          cd ../win-arm64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-tool-${{ github.ref_name }}-windows-arm64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-tool-${{ github.ref_name }}-windows-arm64.7z .
-          cd ../../win-x64/publish
-          7z a -tzip -mx=9 -mfb=128 ../../cubic-bot-telegram-tool-${{ github.ref_name }}-windows-x64.zip .
-          7z a -t7z -m0=lzma2 -mx=9 -mfb=64 -md=64m -ms=on ../../cubic-bot-telegram-tool-${{ github.ref_name }}-windows-x64.7z .
+          case "$RUNNER_OS" in
+            Linux) platform=linux; rid=linux; tar_command=tar ;;
+            macOS) platform=osx; rid=osx; tar_command=tar ;;
+            Windows) platform=windows; rid=win; tar_command="$SYSTEMROOT/System32/tar.exe" ;;
+            *) echo "Unsupported runner OS: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          for entry in LongPolling:app Webhook:webhook Tool:tool; do
+            project="${entry%%:*}"
+            name="${entry#*:}"
+            root="artifacts/publish/CubicBot.Telegram.$project"
+            for arch in '' arm64 x64; do
+              dir=release
+              suffix="$platform"
+              if [ -n "$arch" ]; then
+                dir="release_$rid-$arch"
+                suffix="$platform-$arch"
+              fi
+              "$tar_command" -acf "$root/cubic-bot-telegram-$name-$GITHUB_REF_NAME-$suffix.tar.zst" -C "$root/$dir" .
+            done
+          done
 
       # Release
-      - name: Upload release assets for Linux and macOS
+      - name: Upload release assets
         uses: svenstaro/upload-release-action@v2
-        if: matrix.os == 'ubuntu-latest' || matrix.os == 'macos-latest'
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: src/CubicBot.Telegram.*/bin/Release/net10.0/*.tar.zst
-          tag: ${{ github.ref }}
-          file_glob: true
-          draft: true
-
-      - name: Upload release assets for Windows
-        uses: svenstaro/upload-release-action@v2
-        if: matrix.os == 'windows-latest'
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: src/CubicBot.Telegram.*/bin/Release/net10.0/cubic-bot-telegram-*-windows*.*
+          file: artifacts/publish/CubicBot.Telegram.*/*.tar.zst
           tag: ${{ github.ref }}
           file_glob: true
           draft: true

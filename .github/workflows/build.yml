@@ -30,7 +30,7 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10'
+          dotnet-version: '11'
 
       - name: Restore dependencies
         run: dotnet restore
@@ -99,63 +99,63 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-linux-arm64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/linux-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_linux-arm64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for Linux x64
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-linux-x64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/linux-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_linux-x64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for Linux framework-dependent
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-linux
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows ARM64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-windows-arm64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/win-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_win-arm64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows x64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-windows-x64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/win-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_win-x64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows framework-dependent
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-windows
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS ARM64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-macos-arm64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/osx-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_osx-arm64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS x64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-macos-x64
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/osx-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_osx-x64/
 
       - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS framework-dependent
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-app-${{ github.sha }}-macos
-          path: src/CubicBot.Telegram.LongPolling/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
 
       # Upload CubicBot.Telegram.Webhook
       - name: Upload CubicBot.Telegram.Webhook artifacts for Linux ARM64
@@ -163,63 +163,63 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-linux-arm64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/linux-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_linux-arm64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for Linux x64
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-linux-x64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/linux-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_linux-x64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for Linux framework-dependent
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-linux
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for Windows ARM64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-windows-arm64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/win-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_win-arm64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for Windows x64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-windows-x64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/win-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_win-x64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for Windows framework-dependent
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-windows
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for macOS ARM64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-macos-arm64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/osx-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_osx-arm64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for macOS x64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-macos-x64
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/osx-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release_osx-x64/
 
       - name: Upload CubicBot.Telegram.Webhook artifacts for macOS framework-dependent
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-webhook-${{ github.sha }}-macos
-          path: src/CubicBot.Telegram.Webhook/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
 
       # Upload CubicBot.Telegram.Tool
       - name: Upload CubicBot.Telegram.Tool artifacts for Linux ARM64
@@ -227,60 +227,60 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-linux-arm64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/linux-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_linux-arm64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for Linux x64
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-linux-x64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/linux-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_linux-x64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for Linux framework-dependent
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-linux
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for Windows ARM64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-windows-arm64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/win-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_win-arm64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for Windows x64
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-windows-x64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/win-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_win-x64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for Windows framework-dependent
         if: matrix.os == 'windows-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-windows
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for macOS ARM64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-macos-arm64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/osx-arm64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_osx-arm64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for macOS x64
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-macos-x64
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/osx-x64/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release_osx-x64/
 
       - name: Upload CubicBot.Telegram.Tool artifacts for macOS framework-dependent
         if: matrix.os == 'macos-latest'
         uses: actions/upload-artifact@v7
         with:
           name: cubic-bot-telegram-tool-${{ github.sha }}-macos
-          path: src/CubicBot.Telegram.Tool/bin/Release/net10.0/publish/
+          path: artifacts/publish/CubicBot.Telegram.Tool/release/
