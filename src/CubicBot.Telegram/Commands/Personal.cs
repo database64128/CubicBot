@@ -25,10 +25,10 @@ public static class Personal
         {
             if (Pronouns.TryParse(argument, out var pronouns))
             {
-                var pronounsList = commandContext.UserData.PronounList;
-                if (!pronounsList.Contains(pronouns))
+                var user = commandContext.Personal;
+                if (!user.HasPronouns(pronouns))
                 {
-                    pronounsList.Add(pronouns);
+                    user.AddPronouns(pronouns);
                     responseMarkdownV2 = $@"🥳 Successfully added *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* to your list of pronouns\!";
                 }
                 else
@@ -53,14 +53,15 @@ public static class Personal
     {
         string? responseMarkdownV2;
         var argument = commandContext.Argument;
-        var pronounsList = commandContext.UserData.PronounList;
+        var user = commandContext.Personal;
+        var pronounsList = user.ListedPronouns.ToList();
 
         if (string.IsNullOrEmpty(argument))
         {
             if (pronounsList.Count == 1)
             {
-                var pronouns = pronounsList[0];
-                pronounsList.Clear();
+                var pronouns = pronounsList[0].Value;
+                user.Pronouns.Remove(pronounsList[0]);
                 responseMarkdownV2 = $@"🚮 Successfully removed *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* from your list of pronouns\!";
             }
             else
@@ -70,7 +71,7 @@ public static class Personal
         }
         else if (Pronouns.TryParse(argument, out var pronouns))
         {
-            if (pronounsList.Remove(pronouns))
+            if (user.RemovePronouns(pronouns))
             {
                 responseMarkdownV2 = $@"🚮 Successfully removed *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* from your list of pronouns\!";
             }
@@ -94,9 +95,9 @@ public static class Personal
         {
             var firstname = replyToMessageContext.Message.From?.FirstName ?? string.Empty;
             var firstnameEscaped = ChatHelper.EscapeMarkdownV2Plaintext(firstname);
-            var pronouns = replyToMessageContext.MemberOrUserData.PreferredPronouns?.ToString()
-                ?? replyToMessageContext.UserData.DefaultPronouns?.ToString()
-                ?? string.Join(", ", replyToMessageContext.UserData.PronounList.Select(x => ChatHelper.EscapeMarkdownV2Plaintext(x.ToString())));
+            var pronouns = replyToMessageContext.Actor.GetPronouns(PronounKind.Preferred)?.ToString()
+                ?? replyToMessageContext.Personal.GetPronouns(PronounKind.Default)?.ToString()
+                ?? string.Join(", ", replyToMessageContext.Personal.ListedPronouns.Select(x => ChatHelper.EscapeMarkdownV2Plaintext(x.Value.ToString())));
 
             var responseMarkdownV2 = pronouns.Length switch
             {
@@ -109,23 +110,23 @@ public static class Personal
 
         // self query
         var responseSB = new StringBuilder();
-        var userData = commandContext.UserData;
-        var pronounList = userData.PronounList;
+        var userData = commandContext.Personal;
+        var pronounList = userData.ListedPronouns.ToList();
 
         responseSB.AppendLine($"Pronouns: {pronounList.Count}");
         foreach (var p in pronounList)
         {
-            responseSB.AppendLine($"- {p}");
+            responseSB.AppendLine($"- {p.Value}");
         }
 
-        var defaultPronouns = userData.DefaultPronouns;
+        var defaultPronouns = userData.GetPronouns(PronounKind.Default);
         var defaultPronounsStatus = defaultPronouns switch
         {
             null => "Not set",
             _ => defaultPronouns.ToString(),
         };
 
-        var preferredPronouns = commandContext.MemberOrUserData.PreferredPronouns;
+        var preferredPronouns = commandContext.Actor.GetPronouns(PronounKind.Preferred);
         var preferredPronounsStatus = preferredPronouns switch
         {
             null => "Not set",
@@ -142,14 +143,13 @@ public static class Personal
     {
         string? responseMarkdownV2;
         var argument = commandContext.Argument;
-        var userData = commandContext.UserData;
+        var userData = commandContext.Personal;
 
         if (string.IsNullOrEmpty(argument)) // unset
         {
-            if (userData.DefaultPronouns is not null)
+            if (userData.GetPronouns(PronounKind.Default) is Pronouns pronouns)
             {
-                var pronouns = userData.DefaultPronouns;
-                userData.DefaultPronouns = null;
+                userData.SetPronouns(PronounKind.Default, null);
                 responseMarkdownV2 = $@"➖ Successfully unset your previous default pronouns *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}*\!";
             }
             else
@@ -159,15 +159,15 @@ public static class Personal
         }
         else if (Pronouns.TryParse(argument, out var pronouns)) // set
         {
-            if (userData.PronounList.Contains(pronouns))
+            if (userData.HasPronouns(pronouns))
             {
-                userData.DefaultPronouns = pronouns;
+                userData.SetPronouns(PronounKind.Default, pronouns);
                 responseMarkdownV2 = $@"🥳 Successfully set *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* as your default pronouns\!";
             }
             else
             {
-                userData.DefaultPronouns = pronouns;
-                userData.PronounList.Add(pronouns);
+                userData.SetPronouns(PronounKind.Default, pronouns);
+                userData.AddPronouns(pronouns);
                 responseMarkdownV2 = $@"🥳 Successfully added and set *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* as your default pronouns\!";
             }
         }
@@ -183,13 +183,13 @@ public static class Personal
     {
         string responseMarkdownV2;
         var argument = commandContext.Argument;
-        var memberOrUserData = commandContext.MemberOrUserData;
+        var memberOrPersonal = commandContext.Actor;
 
         if (string.IsNullOrEmpty(argument)) // unset
         {
-            if (memberOrUserData.PreferredPronouns is Pronouns preferredPronouns)
+            if (memberOrPersonal.GetPronouns(PronounKind.Preferred) is Pronouns preferredPronouns)
             {
-                memberOrUserData.PreferredPronouns = null;
+                memberOrPersonal.SetPronouns(PronounKind.Preferred, null);
                 responseMarkdownV2 = $@"➖ Successfully unset your previous preferred pronouns *{ChatHelper.EscapeMarkdownV2Plaintext(preferredPronouns.ToString())}* in this chat\!";
             }
             else
@@ -199,16 +199,16 @@ public static class Personal
         }
         else if (Pronouns.TryParse(argument, out var pronouns)) // set
         {
-            var userData = commandContext.UserData;
-            if (userData.PronounList.Contains(pronouns))
+            var userData = commandContext.Personal;
+            if (userData.HasPronouns(pronouns))
             {
-                memberOrUserData.PreferredPronouns = pronouns;
+                memberOrPersonal.SetPronouns(PronounKind.Preferred, pronouns);
                 responseMarkdownV2 = $@"🥳 Successfully set *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* as your preferred pronouns in this chat\!";
             }
             else
             {
-                memberOrUserData.PreferredPronouns = pronouns;
-                userData.PronounList.Add(pronouns);
+                memberOrPersonal.SetPronouns(PronounKind.Preferred, pronouns);
+                userData.AddPronouns(pronouns);
                 responseMarkdownV2 = $@"🥳 Successfully added and set *{ChatHelper.EscapeMarkdownV2Plaintext(pronouns.ToString())}* as your preferred pronouns in this chat\!";
             }
         }

@@ -1,5 +1,7 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Threading.Channels;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
@@ -10,17 +12,25 @@ namespace CubicBot.Telegram;
 public abstract partial class BotService : IHostedService
 {
     private readonly ILogger<BotService> _logger;
+    private readonly BotOptions _options;
+    private readonly IDbContextFactory<BotDatabase> _dbFactory;
     private readonly HttpClient _httpClient;
+    private readonly IHostApplicationLifetime _lifetime;
     private readonly ChannelReader<Update> _updateReader;
 
-    public BotService(ILogger<BotService> logger, HttpClient httpClient)
+    public BotService(
+        ILogger<BotService> logger,
+        IOptions<BotOptions> options,
+        IDbContextFactory<BotDatabase> dbFactory,
+        HttpClient httpClient,
+        IHostApplicationLifetime lifetime)
     {
         _logger = logger;
+        _options = options.Value;
+        _dbFactory = dbFactory;
         _httpClient = httpClient;
-        Channel<Update> updateChannel = Channel.CreateBounded<Update>(new BoundedChannelOptions(64)
-        {
-            SingleReader = true,
-        });
+        _lifetime = lifetime;
+        Channel<Update> updateChannel = Channel.CreateBounded<Update>(new BoundedChannelOptions(64));
         _updateReader = updateChannel.Reader;
         UpdateWriter = updateChannel.Writer;
     }
@@ -28,43 +38,18 @@ public abstract partial class BotService : IHostedService
     public ChannelWriter<Update> UpdateWriter { get; }
 
     protected CancellationTokenSource? Cts { get; private set; }
-    private Task? _saveDataTask;
     private Task? _handleUpdatesTask;
 
     public virtual Task StartAsync(CancellationToken cancellationToken) => StartBotAsync(cancellationToken);
 
     protected async Task<(TelegramBotClient, CancellationTokenSource)> StartBotAsync(CancellationToken cancellationToken = default)
     {
-        Config config;
+        if (string.IsNullOrWhiteSpace(_options.BotToken))
+            throw new InvalidOperationException("Bot token is not configured. Set 'Bot:BotToken' in appsettings.json, environment variables (Bot__BotToken), or command-line arguments.");
 
-        try
-        {
-            config = await Config.LoadAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new Exception("Failed to load config", ex);
-        }
+        await DatabaseStorage.InitializeAsync(_dbFactory, cancellationToken);
 
-        // Priority: commandline option > environment variable > config file
-        var botToken = Environment.GetEnvironmentVariable("TELEGRAM_BOT_TOKEN");
-        if (string.IsNullOrEmpty(botToken))
-            botToken = config.BotToken;
-        if (string.IsNullOrEmpty(botToken))
-            throw new Exception("Please provide a bot token with environment variable `TELEGRAM_BOT_TOKEN`, or in the config file.");
-
-        Data data;
-
-        try
-        {
-            data = await Data.LoadAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            throw new Exception("Failed to load data", ex);
-        }
-
-        TelegramBotClientOptions options = new(botToken)
+        TelegramBotClientOptions options = new(_options.BotToken)
         {
             RetryCount = 7,
         };
@@ -86,9 +71,9 @@ public abstract partial class BotService : IHostedService
         }
 
         if (string.IsNullOrEmpty(me.Username))
-            throw new Exception("Bot username is null or empty.");
+            throw new InvalidOperationException("Bot username is null or empty.");
 
-        var updateHandler = new UpdateHandler(me.Username, config, data, _logger, bot);
+        var updateHandler = new UpdateHandler(me.Username, _options, _dbFactory, _logger, bot);
 
         while (true)
         {
@@ -107,8 +92,13 @@ public abstract partial class BotService : IHostedService
         LogStartedBot(me.Username, me.Id);
 
         Cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        _saveDataTask = SaveDataHourlyAsync(data, Cts.Token);
         _handleUpdatesTask = updateHandler.RunAsync(_updateReader, Cts.Token);
+        _ = _handleUpdatesTask.ContinueWith(t =>
+        {
+            _logger.LogCritical(t.Exception, "Update processing stopped; stopping the bot");
+            UpdateWriter.TryComplete(t.Exception);
+            _lifetime.StopApplication();
+        }, TaskContinuationOptions.OnlyOnFaulted);
 
         return (bot, Cts);
     }
@@ -117,31 +107,6 @@ public abstract partial class BotService : IHostedService
     private partial void LogStartedBot(string botUsername, long botId);
 
     protected static readonly TimeSpan s_startupRetryInterval = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan s_saveDataInterval = TimeSpan.FromHours(1);
-
-    private async Task SaveDataHourlyAsync(Data data, CancellationToken cancellationToken = default)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(s_saveDataInterval, cancellationToken);
-            }
-            catch (TaskCanceledException)
-            {
-            }
-
-            try
-            {
-                await data.SaveAsync(CancellationToken.None);
-                _logger.LogDebug("Saved data");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to save data");
-            }
-        }
-    }
 
     public virtual async Task StopAsync(CancellationToken cancellationToken)
     {
@@ -156,11 +121,6 @@ public abstract partial class BotService : IHostedService
         }
         finally
         {
-            if (_saveDataTask is not null)
-            {
-                await _saveDataTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            }
-
             if (_handleUpdatesTask is not null)
             {
                 await _handleUpdatesTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

@@ -24,15 +24,15 @@ public sealed partial class TwoTripleThree : IStatsCollector
         if (!ContainsTwoDoubleThree(messageContext.Text))
             return Task.CompletedTask;
 
-        var twoTripleThreesUsed = messageContext.MemberOrUserData.TwoTripleThreesUsed;
+        var twoTripleThreesUsed = messageContext.Actor.TwoTripleThreesUsed;
         twoTripleThreesUsed++;
-        messageContext.MemberOrUserData.TwoTripleThreesUsed = twoTripleThreesUsed;
+        messageContext.Actor.TwoTripleThreesUsed = twoTripleThreesUsed;
 
-        if (messageContext.GroupData is GroupData groupData)
+        if (messageContext.Group is GroupRecord groupData)
             groupData.TwoTripleThreesUsed++;
 
         // Assign achievement on 8, 16, 32...
-        if (!BitOperations.IsPow2(twoTripleThreesUsed) || twoTripleThreesUsed <= 4UL)
+        if (!BitOperations.IsPow2(twoTripleThreesUsed) || twoTripleThreesUsed <= 4L)
             return Task.CompletedTask;
 
         const string msgPrefix = "🏆 Achievement Unlocked: 2";

@@ -4,9 +4,9 @@ public sealed class MessageCounter : IStatsCollector
 {
     public Task CollectAsync(MessageContext messageContext, CancellationToken _ = default)
     {
-        messageContext.MemberOrUserData.MessagesProcessed++;
+        messageContext.Actor.MessagesProcessed++;
 
-        if (messageContext.GroupData is GroupData groupData)
+        if (messageContext.Group is GroupRecord groupData)
             groupData.MessagesProcessed++;
 
         return Task.CompletedTask;

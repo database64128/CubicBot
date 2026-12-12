@@ -125,14 +125,13 @@ dotnet publish src/CubicBot.Telegram.Webhook -c Release
 dotnet publish src/CubicBot.Telegram.Tool -c Release
 ```
 
-Publish output is written to `artifacts/publish/<project>/release/`, or `release_<runtime identifier>/` for runtime-specific builds.
+Publish output is written to `artifacts/publish/<project>/release/`, or `release_<runtime identifier>/` for runtime-specific builds. EF Core's runtime model is not compatible with trimming or Native AOT; do not enable either for these applications.
 
 ### Publish as self-contained for Linux x64
 
 ```bash
 dotnet publish src/CubicBot.Telegram.LongPolling -c Release \
     -p:PublishSingleFile=true \
-    -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \
     -p:EnableUnsafeBinaryFormatterSerialization=false \
     -p:EnableUnsafeUTF7Encoding=false \
@@ -140,7 +139,6 @@ dotnet publish src/CubicBot.Telegram.LongPolling -c Release \
     -r linux-x64 --self-contained
 dotnet publish src/CubicBot.Telegram.Webhook -c Release \
     -p:PublishSingleFile=true \
-    -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \
     -p:EnableUnsafeBinaryFormatterSerialization=false \
     -p:EnableUnsafeUTF7Encoding=false \
@@ -148,7 +146,6 @@ dotnet publish src/CubicBot.Telegram.Webhook -c Release \
     -r linux-x64 --self-contained
 dotnet publish src/CubicBot.Telegram.Tool -c Release \
     -p:PublishSingleFile=true \
-    -p:PublishTrimmed=true \
     -p:DebuggerSupport=false \
     -p:EnableUnsafeBinaryFormatterSerialization=false \
     -p:EnableUnsafeUTF7Encoding=false \
@@ -156,25 +153,42 @@ dotnet publish src/CubicBot.Telegram.Tool -c Release \
     -r linux-x64 --self-contained
 ```
 
+## Configuration
+
+Configuration uses standard .NET `appsettings.json` (and environment-specific overrides such as `appsettings.Production.json` or `appsettings.systemd.json`), environment variables, and command-line arguments:
+
+- `ConnectionStrings:BotDatabase`: SQLite connection string (default: `Data Source=data.db`).
+- `Bot:BotToken`: Telegram bot token (required).
+- `Bot:EnableCommands` / `Bot:EnableStats`: Top-level module switches.
+- `Bot:Commands:*`: Per-command-module switches (`EnablePersonal`, `EnableCommon`, `EnableDice`, `EnableConsentNotNeeded`, `EnableNonVegan`, `EnableLawEnforcement`, `EnablePublicServices`, `EnableChinese`, `EnableChineseTasks`, `EnableSystemd`).
+- `Bot:Stats:*`: Per-stats-collector switches (`EnableGrass`, `EnableCommandStats`, `EnableMessageCounter`, `EnableTwoTripleThree`, `EnableParenthesisEnclosure`).
+- `Webhook:*` (`CubicBot.Telegram.Webhook` only): `RoutePattern`, `Url`, and `SecretToken`.
+
+Standard .NET overrides apply, for example `Bot__BotToken=...` or `ConnectionStrings__BotDatabase="Data Source=/var/lib/cubicbot/data.db"` as environment variables, or `--Bot:BotToken=...` on the command line.
+
+## Data storage and migration
+
+Statistics and pronouns are stored in SQLite using EF Core with WAL journaling and connection pooling. The default database is `data.db` in the working directory, configured via `ConnectionStrings:BotDatabase`. The SQLite schema is versioned and unsupported versions are rejected. Run only one bot instance against a database at a time.
+
+The bot loads and updates tracked user, group and pronoun records directly; leaderboard rankings are queried from SQLite using partial covering indexes without loading the entire group. Legacy JSON data types and conversion live in `CubicBot.Telegram.Legacy`.
+
+Updates are processed concurrently while database reads/writes for each message are serialized briefly before awaiting Telegram API calls. Incoming updates are queued in memory and may already be acknowledged to Telegram before processing, so an abrupt shutdown can lose queued updates.
+
+To upgrade an existing installation, stop the bot, back up `data.json`, and run the tool from the bot's working directory:
+
+```console
+$ cubic-bot-telegram-tool data migrate
+```
+
+Use `--json` and `--database` to select other paths. The destination must not exist; the import upgrades supported legacy versions without modifying the JSON file and publishes the database only after a successful import. Update `ConnectionStrings:BotDatabase` if the destination is not `data.db`. Verify the migrated data before restarting. The bot refuses to create a fresh database alongside an unmigrated `data.json`. Keep backups of both the JSON and the SQLite database. For SQLite backups, stop the bot or use SQLite's online backup API.
+
 ## Usage
 
 ```console
-# See usage guide.
-$ cubic-bot-telegram-tool --help
+# Set bot token and start bot in long polling mode.
+$ cubic-bot-telegram-long-polling --Bot:BotToken="1234567:4TT8bAc8GHUspu3ERYn-KGcvsvGB9u_n4ddy"
 
-# Set bot token in config.
-$ cubic-bot-telegram-tool config set --bot-token "1234567:4TT8bAc8GHUspu3ERYn-KGcvsvGB9u_n4ddy"
-
-# Disable all stats.
-$ cubic-bot-telegram-tool config set --enable-stats-mod false
-
-# Check config.
-$ cubic-bot-telegram-tool config get
-
-# Start bot in long polling mode.
-$ cubic-bot-telegram-long-polling
-
-# Start bot in webhook mode.
+# Or start bot in webhook mode (after configuring appsettings.json).
 $ cubic-bot-telegram-webhook
 ```
 

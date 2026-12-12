@@ -1,5 +1,4 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
 using Telegram.Bot.Types.Enums;
 
 namespace CubicBot.Telegram.Commands;
@@ -42,8 +41,8 @@ public static class Dice
 
     public static void CountDices(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.DicesThrown++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.DicesThrown++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.DicesThrown++;
         }
@@ -54,8 +53,8 @@ public static class Dice
 
     public static void CountDarts(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.DartsThrown++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.DartsThrown++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.DartsThrown++;
         }
@@ -66,8 +65,8 @@ public static class Dice
 
     public static void CountBasketballsThrown(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.BasketballsThrown++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.BasketballsThrown++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.BasketballsThrown++;
         }
@@ -78,8 +77,8 @@ public static class Dice
 
     public static void CountSoccerGoals(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.SoccerGoals++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.SoccerGoals++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.SoccerGoals++;
         }
@@ -90,8 +89,8 @@ public static class Dice
 
     public static void CountSlotRolls(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.SlotMachineRolled++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.SlotMachineRolled++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.SlotMachineRolled++;
         }
@@ -102,8 +101,8 @@ public static class Dice
 
     public static void CountBowlingBalls(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.PinsKnocked++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.PinsKnocked++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.PinsKnocked++;
         }

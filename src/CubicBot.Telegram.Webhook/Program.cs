@@ -1,3 +1,4 @@
+using CubicBot.Telegram;
 using CubicBot.Telegram.Webhook;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
@@ -5,6 +6,7 @@ using Telegram.Bot.Types;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddCubicBot(builder.Configuration);
 builder.Services.Configure<WebhookOptions>(builder.Configuration.GetSection(WebhookOptions.SectionName));
 builder.Services.ConfigureTelegramBot<JsonOptions>(opt => opt.SerializerOptions);
 builder.Services.AddHttpClient();

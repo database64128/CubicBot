@@ -1,5 +1,6 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
+using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 using System.Text;
 using Telegram.Bot;
 using Telegram.Bot.Types.Enums;
@@ -8,17 +9,19 @@ namespace CubicBot.Telegram.Commands;
 
 public sealed class QueryStats
 {
-    private readonly Config _config;
+    private readonly BotOptions _options;
+    private readonly IDbContextFactory<BotDatabase> _dbFactory;
 
-    public QueryStats(Config config, List<CubicBotCommand> commands)
+    public QueryStats(BotOptions options, IDbContextFactory<BotDatabase> dbFactory, List<CubicBotCommand> commands)
     {
-        _config = config;
+        _options = options;
+        _dbFactory = dbFactory;
 
         commands.Add(new("get_stats", "📅 View your stats in this chat, or reply to a message to view the sender's stats in this chat.", QueryUserStats));
 
-        if (config.Stats.EnableCommandStats)
+        if (options.Stats.EnableCommandStats)
         {
-            if (config.Commands.EnableCommon)
+            if (options.Commands.EnableCommon)
             {
                 commands.Add(new("leaderboard_apologetic", "🙏 Who's the most apologetic person in this chat?", SendApologeticLeaderboardAsync));
                 commands.Add(new("leaderboard_apologies_accepted", "😭 Who got the most apologies in this chat?", SendApologiesAcceptedLeaderboardAsync));
@@ -29,7 +32,7 @@ public sealed class QueryStats
                 commands.Add(new("leaderboard_appreciated", "💖 Who's the most appreciated person in this chat?", SendAppreciatedLeaderboardAsync));
             }
 
-            if (config.Commands.EnableDice)
+            if (options.Commands.EnableDice)
             {
                 commands.Add(new("leaderboard_dice", "🎲 View dice rankings in this chat.", SendDicesLeaderboardAsync));
                 commands.Add(new("leaderboard_dart", "🎯 View dart rankings in this chat.", SendDartsLeaderboardAsync));
@@ -39,49 +42,49 @@ public sealed class QueryStats
                 commands.Add(new("leaderboard_bowl", "🎳 View bowling rankings in this chat.", SendPinsKnockedLeaderboardAsync));
             }
 
-            if (config.Commands.EnableConsentNotNeeded)
+            if (options.Commands.EnableConsentNotNeeded)
             {
                 commands.Add(new("leaderboard_sexual", "💋 Who has the most sex in this chat?", SendSexualLeaderboardAsync));
             }
 
-            if (config.Commands.EnableLawEnforcement)
+            if (options.Commands.EnableLawEnforcement)
             {
                 commands.Add(new("leaderboard_criminal", "🦹 View criminal rankings in this chat.", SendCriminalLeaderboardAsync));
             }
 
-            if (config.Commands.EnableChinese)
+            if (options.Commands.EnableChinese)
             {
                 commands.Add(new("leaderboard_interrogations", "🔫 发起喝茶排行榜", SendInterrogationsInitiatedLeaderboardAsync));
                 commands.Add(new("leaderboard_interrogated", "☕ 被请喝茶排行榜", SendInterrogatedLeaderboardAsync));
             }
 
-            if (config.Commands.EnableSystemd)
+            if (options.Commands.EnableSystemd)
             {
                 commands.Add(new("leaderboard_systemd", "🐧 Who's the biggest systemd fan in this chat?", SendSystemdFandomLeaderboardAsync));
             }
         }
 
-        if (config.Stats.EnableGrass)
+        if (options.Stats.EnableGrass)
         {
             commands.Add(new("leaderboard_grass", "🍀 View grass growth rankings in this chat.", SendGrassGrownLeaderboardAsync));
         }
 
-        if (config.Stats.EnableCommandStats)
+        if (options.Stats.EnableCommandStats)
         {
             commands.Add(new("leaderboard_demanding", "👉 Who's the most demanding person in this chat?", SendDemandingLeaderboardAsync));
         }
 
-        if (config.Stats.EnableMessageCounter)
+        if (options.Stats.EnableMessageCounter)
         {
             commands.Add(new("leaderboard_talkative", "🗣️ Who's the most talkative person in this chat?", SendTalkativeLeaderboardAsync));
         }
 
-        if (config.Stats.EnableTwoTripleThree)
+        if (options.Stats.EnableTwoTripleThree)
         {
             commands.Add(new("leaderboard_2333", "🥈 2333 排行榜", SendTwoTripleThreeLeaderboardAsync));
         }
 
-        if (config.Stats.EnableParenthesisEnclosure)
+        if (options.Stats.EnableParenthesisEnclosure)
         {
             commands.Add(new("leaderboard_half_parentheses", "🌓 括号发一半排行榜", SendParenthesesUnenclosedLeaderboardAsync));
         }
@@ -89,153 +92,153 @@ public sealed class QueryStats
 
     public Task QueryUserStats(CommandContext commandContext, CancellationToken cancellationToken = default)
     {
-        var targetUserData = commandContext.ReplyToMessageContext?.MemberOrUserData ?? commandContext.MemberOrUserData;
+        var targetPersonal = commandContext.ReplyToMessageContext?.Actor ?? commandContext.Actor;
 
         var responseSB = new StringBuilder();
 
-        if (_config.Stats.EnableMessageCounter)
+        if (_options.Stats.EnableMessageCounter)
         {
-            responseSB.AppendLine($"Messages processed: {targetUserData.MessagesProcessed}");
+            responseSB.AppendLine($"Messages processed: {targetPersonal.MessagesProcessed}");
         }
 
-        if (_config.Stats.EnableCommandStats)
+        if (_options.Stats.EnableCommandStats)
         {
-            responseSB.AppendLine($"Commands handled: {targetUserData.CommandsHandled}");
+            responseSB.AppendLine($"Commands handled: {targetPersonal.CommandsHandled}");
         }
 
-        if (_config.Stats.EnableGrass)
+        if (_options.Stats.EnableGrass)
         {
-            responseSB.AppendLine($"生草数量: {targetUserData.GrassGrown}");
+            responseSB.AppendLine($"生草数量: {targetPersonal.GrassGrown}");
         }
 
-        if (_config.Stats.EnableTwoTripleThree)
+        if (_options.Stats.EnableTwoTripleThree)
         {
-            responseSB.AppendLine($"2333 发送数量: {targetUserData.TwoTripleThreesUsed}");
+            responseSB.AppendLine($"2333 发送数量: {targetPersonal.TwoTripleThreesUsed}");
         }
 
-        if (_config.Stats.EnableParenthesisEnclosure)
+        if (_options.Stats.EnableParenthesisEnclosure)
         {
-            responseSB.AppendLine($"括号发一半数量: {targetUserData.ParenthesesUnenclosed}");
+            responseSB.AppendLine($"括号发一半数量: {targetPersonal.ParenthesesUnenclosed}");
         }
 
         #region 1. Common
-        if (_config.Commands.EnableCommon)
+        if (_options.Commands.EnableCommon)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("1. Common");
-            responseSB.AppendLine($"Apologies sent: {targetUserData.ApologiesSent}");
-            responseSB.AppendLine($"Apologies received: {targetUserData.ApologiesReceived}");
-            responseSB.AppendLine($"Chants: {targetUserData.ChantsUsed}");
-            responseSB.AppendLine($"Drinks taken: {targetUserData.DrinksTaken}");
-            responseSB.AppendLine($"Times drank by others: {targetUserData.DrankByOthers}");
-            responseSB.AppendLine($"\"/me\" times: {targetUserData.MesUsed}");
-            responseSB.AppendLine($"Thank-yous sent: {targetUserData.ThankYousSent}");
-            responseSB.AppendLine($"Thank-yous received: {targetUserData.ThankYousReceived}");
-            responseSB.AppendLine($"Thanks said: {targetUserData.ThanksSaid}");
-            responseSB.AppendLine($"Vaccination shots administered: {targetUserData.VaccinationShotsAdministered}");
-            responseSB.AppendLine($"Vaccination shots received: {targetUserData.VaccinationShotsReceived}");
+            responseSB.AppendLine($"Apologies sent: {targetPersonal.ApologiesSent}");
+            responseSB.AppendLine($"Apologies received: {targetPersonal.ApologiesReceived}");
+            responseSB.AppendLine($"Chants: {targetPersonal.ChantsUsed}");
+            responseSB.AppendLine($"Drinks taken: {targetPersonal.DrinksTaken}");
+            responseSB.AppendLine($"Times drank by others: {targetPersonal.DrankByOthers}");
+            responseSB.AppendLine($"\"/me\" times: {targetPersonal.MesUsed}");
+            responseSB.AppendLine($"Thank-yous sent: {targetPersonal.ThankYousSent}");
+            responseSB.AppendLine($"Thank-yous received: {targetPersonal.ThankYousReceived}");
+            responseSB.AppendLine($"Thanks said: {targetPersonal.ThanksSaid}");
+            responseSB.AppendLine($"Vaccination shots administered: {targetPersonal.VaccinationShotsAdministered}");
+            responseSB.AppendLine($"Vaccination shots received: {targetPersonal.VaccinationShotsReceived}");
         }
         #endregion
 
         #region 2. Dice
-        if (_config.Commands.EnableDice)
+        if (_options.Commands.EnableDice)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("2. Dice");
-            responseSB.AppendLine($"Dices thrown: {targetUserData.DicesThrown}");
-            responseSB.AppendLine($"Darts thrown: {targetUserData.DartsThrown}");
-            responseSB.AppendLine($"Basketballs thrown: {targetUserData.BasketballsThrown}");
-            responseSB.AppendLine($"Soccer Goals: {targetUserData.SoccerGoals}");
-            responseSB.AppendLine($"Slots rolled: {targetUserData.SlotMachineRolled}");
-            responseSB.AppendLine($"Pins knocked: {targetUserData.PinsKnocked}");
+            responseSB.AppendLine($"Dices thrown: {targetPersonal.DicesThrown}");
+            responseSB.AppendLine($"Darts thrown: {targetPersonal.DartsThrown}");
+            responseSB.AppendLine($"Basketballs thrown: {targetPersonal.BasketballsThrown}");
+            responseSB.AppendLine($"Soccer Goals: {targetPersonal.SoccerGoals}");
+            responseSB.AppendLine($"Slots rolled: {targetPersonal.SlotMachineRolled}");
+            responseSB.AppendLine($"Pins knocked: {targetPersonal.PinsKnocked}");
         }
         #endregion
 
         #region 3. Consent Not Needed
-        if (_config.Commands.EnableConsentNotNeeded)
+        if (_options.Commands.EnableConsentNotNeeded)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("3. Consent Not Needed");
-            responseSB.AppendLine($"Meals cooked: {targetUserData.MealsCooked}");
-            responseSB.AppendLine($"Cooked as meals: {targetUserData.CookedByOthers}");
-            responseSB.AppendLine($"Times throwing people: {targetUserData.PersonsThrown}");
-            responseSB.AppendLine($"Times being thrown: {targetUserData.ThrownByOthers}");
-            responseSB.AppendLine($"Times catching people: {targetUserData.PersonsCaught}");
-            responseSB.AppendLine($"Times being caught: {targetUserData.CaughtByOthers}");
-            responseSB.AppendLine($"Times using force: {targetUserData.ForceUsed}");
-            responseSB.AppendLine($"Times being forced: {targetUserData.ForcedByOthers}");
-            responseSB.AppendLine($"Times touching someone: {targetUserData.TouchesGiven}");
-            responseSB.AppendLine($"Times being touched: {targetUserData.TouchesReceived}");
-            responseSB.AppendLine($"Times initiating sex: {targetUserData.SexInitiated}");
-            responseSB.AppendLine($"Times accepting sex: {targetUserData.SexReceived}");
+            responseSB.AppendLine($"Meals cooked: {targetPersonal.MealsCooked}");
+            responseSB.AppendLine($"Cooked as meals: {targetPersonal.CookedByOthers}");
+            responseSB.AppendLine($"Times throwing people: {targetPersonal.PersonsThrown}");
+            responseSB.AppendLine($"Times being thrown: {targetPersonal.ThrownByOthers}");
+            responseSB.AppendLine($"Times catching people: {targetPersonal.PersonsCaught}");
+            responseSB.AppendLine($"Times being caught: {targetPersonal.CaughtByOthers}");
+            responseSB.AppendLine($"Times using force: {targetPersonal.ForceUsed}");
+            responseSB.AppendLine($"Times being forced: {targetPersonal.ForcedByOthers}");
+            responseSB.AppendLine($"Times touching someone: {targetPersonal.TouchesGiven}");
+            responseSB.AppendLine($"Times being touched: {targetPersonal.TouchesReceived}");
+            responseSB.AppendLine($"Times initiating sex: {targetPersonal.SexInitiated}");
+            responseSB.AppendLine($"Times accepting sex: {targetPersonal.SexReceived}");
         }
         #endregion
 
         #region 4. Not A Vegan
-        if (_config.Commands.EnableNonVegan)
+        if (_options.Commands.EnableNonVegan)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("4. Not A Vegan");
-            responseSB.AppendLine($"Food eaten: {targetUserData.FoodEaten}");
-            responseSB.AppendLine($"Eaten as food: {targetUserData.EatenByOthers}");
+            responseSB.AppendLine($"Food eaten: {targetPersonal.FoodEaten}");
+            responseSB.AppendLine($"Eaten as food: {targetPersonal.EatenByOthers}");
         }
         #endregion
 
         #region 5. Law Enforcement
-        if (_config.Commands.EnableLawEnforcement)
+        if (_options.Commands.EnableLawEnforcement)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("5. Law Enforcement");
-            responseSB.AppendLine($"Cop calls: {targetUserData.CopCallsMade}");
-            responseSB.AppendLine($"Arrests made: {targetUserData.ArrestsMade}");
-            responseSB.AppendLine($"Arrests received: {targetUserData.ArrestsReceived}");
-            responseSB.AppendLine($"Verdicts given: {targetUserData.VerdictsGiven}");
-            responseSB.AppendLine($"Verdicts received: {targetUserData.VerdictsReceived}");
-            responseSB.AppendLine($"Overthrow attempts: {targetUserData.OverthrowAttempts}");
-            responseSB.AppendLine($"Overthrow attempts received: {targetUserData.OverthrowAttemptsReceived}");
+            responseSB.AppendLine($"Cop calls: {targetPersonal.CopCallsMade}");
+            responseSB.AppendLine($"Arrests made: {targetPersonal.ArrestsMade}");
+            responseSB.AppendLine($"Arrests received: {targetPersonal.ArrestsReceived}");
+            responseSB.AppendLine($"Verdicts given: {targetPersonal.VerdictsGiven}");
+            responseSB.AppendLine($"Verdicts received: {targetPersonal.VerdictsReceived}");
+            responseSB.AppendLine($"Overthrow attempts: {targetPersonal.OverthrowAttempts}");
+            responseSB.AppendLine($"Overthrow attempts received: {targetPersonal.OverthrowAttemptsReceived}");
         }
         #endregion
 
         #region 6. Public Services
-        if (_config.Commands.EnablePublicServices)
+        if (_options.Commands.EnablePublicServices)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("6. Public Services");
-            responseSB.AppendLine($"Ambulances called: {targetUserData.AmbulancesCalled}");
-            responseSB.AppendLine($"Fires reported: {targetUserData.FiresReported}");
+            responseSB.AppendLine($"Ambulances called: {targetPersonal.AmbulancesCalled}");
+            responseSB.AppendLine($"Fires reported: {targetPersonal.FiresReported}");
         }
         #endregion
 
         #region 7. Chinese
-        if (_config.Commands.EnableChinese)
+        if (_options.Commands.EnableChinese)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("7. 查水表");
-            responseSB.AppendLine($"发起喝茶次数: {targetUserData.InterrogationsInitiated}");
-            responseSB.AppendLine($"被请喝茶次数: {targetUserData.InterrogatedByOthers}");
+            responseSB.AppendLine($"发起喝茶次数: {targetPersonal.InterrogationsInitiated}");
+            responseSB.AppendLine($"被请喝茶次数: {targetPersonal.InterrogatedByOthers}");
         }
         #endregion
 
         #region 8. Chinese Tasks
-        if (_config.Commands.EnableChineseTasks)
+        if (_options.Commands.EnableChineseTasks)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("8. 任务");
-            responseSB.AppendLine($"OKs said: {targetUserData.OkaysSaid}");
-            responseSB.AppendLine($"OKs received: {targetUserData.OkaysReceived}");
-            responseSB.AppendLine($"Assignments created: {targetUserData.AssignmentsCreated}");
-            responseSB.AppendLine($"Assignments received: {targetUserData.AssignmentsReceived}");
-            responseSB.AppendLine($"Times unassigning: {targetUserData.UnassignInitiated}");
-            responseSB.AppendLine($"Times being unassigned: {targetUserData.UnassignReceived}");
+            responseSB.AppendLine($"OKs said: {targetPersonal.OkaysSaid}");
+            responseSB.AppendLine($"OKs received: {targetPersonal.OkaysReceived}");
+            responseSB.AppendLine($"Assignments created: {targetPersonal.AssignmentsCreated}");
+            responseSB.AppendLine($"Assignments received: {targetPersonal.AssignmentsReceived}");
+            responseSB.AppendLine($"Times unassigning: {targetPersonal.UnassignInitiated}");
+            responseSB.AppendLine($"Times being unassigned: {targetPersonal.UnassignReceived}");
         }
         #endregion
 
         #region 9. Systemd
-        if (_config.Commands.EnableSystemd)
+        if (_options.Commands.EnableSystemd)
         {
             responseSB.AppendLine();
             responseSB.AppendLine("9. Systemd");
-            responseSB.AppendLine($"Systemctl commands used: {targetUserData.SystemctlCommandsUsed}");
+            responseSB.AppendLine($"Systemctl commands used: {targetPersonal.SystemctlCommandsUsed}");
         }
         #endregion
 
@@ -248,49 +251,49 @@ public sealed class QueryStats
     }
 
     #region 1. Common
-    public static Task SendApologeticLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendApologeticLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🙏 Who's the most apologetic person in this chat?",
                                 null,
                                 x => x.ApologiesSent,
                                 cancellationToken);
 
-    public static Task SendApologiesAcceptedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendApologiesAcceptedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "😭 Apologies Accepted",
                                 null,
                                 x => x.ApologiesReceived,
                                 cancellationToken);
 
-    public static Task SendChantsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendChantsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "📢 Who chants the most in this chat?",
                                 null,
                                 x => x.ChantsUsed,
                                 cancellationToken);
 
-    public static Task SendDrinkLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendDrinkLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🍺 Who drinks the most in this chat?",
                                 null,
                                 x => x.DrinksTaken,
                                 cancellationToken);
 
-    public static Task SendLoveThemselvesLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendLoveThemselvesLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🤳 Who loves themselves the most in this chat?",
                                 null,
                                 x => x.MesUsed,
                                 cancellationToken);
 
-    public static Task SendThankfulLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendThankfulLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "😊 Who's the most thankful person in this chat?",
                                 null,
                                 x => x.ThankYousSent,
                                 cancellationToken);
 
-    public static Task SendAppreciatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendAppreciatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "💖 Who's the most appreciated person in this chat?",
                                 null,
@@ -299,42 +302,42 @@ public sealed class QueryStats
     #endregion
 
     #region 2. Dice
-    public static Task SendDicesLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendDicesLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🎲 Dices Thrown",
                                 x => x.DicesThrown,
                                 x => x.DicesThrown,
                                 cancellationToken);
 
-    public static Task SendDartsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendDartsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🎯 Darts Thrown",
                                 x => x.DartsThrown,
                                 x => x.DartsThrown,
                                 cancellationToken);
 
-    public static Task SendBasketballsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendBasketballsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🏀 Basketballs Thrown",
                                 x => x.BasketballsThrown,
                                 x => x.BasketballsThrown,
                                 cancellationToken);
 
-    public static Task SendSoccerGoalsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendSoccerGoalsLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "⚽ Soccer Goals",
                                 x => x.SoccerGoals,
                                 x => x.SoccerGoals,
                                 cancellationToken);
 
-    public static Task SendSlotsRolledLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendSlotsRolledLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🎰 Slots Rolled",
                                 x => x.SlotMachineRolled,
                                 x => x.SlotMachineRolled,
                                 cancellationToken);
 
-    public static Task SendPinsKnockedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendPinsKnockedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🎳 Pins Knocked",
                                 x => x.PinsKnocked,
@@ -343,7 +346,7 @@ public sealed class QueryStats
     #endregion
 
     #region 3. Consent Not Needed
-    public static Task SendSexualLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendSexualLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "💋 Who's the most sexual person in this chat?",
                                 x => x.SexInitiated,
@@ -352,7 +355,7 @@ public sealed class QueryStats
     #endregion
 
     #region 5. Law Enforcement
-    public static Task SendCriminalLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendCriminalLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🦹 Criminals",
                                 x => x.ArrestsMade,
@@ -361,14 +364,14 @@ public sealed class QueryStats
     #endregion
 
     #region 7. Chinese
-    public static Task SendInterrogationsInitiatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendInterrogationsInitiatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🔫 发起喝茶排行榜",
                                 x => x.InterrogationsInitiated,
                                 x => x.InterrogationsInitiated,
                                 cancellationToken);
 
-    public static Task SendInterrogatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendInterrogatedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "☕ 被请喝茶排行榜",
                                 x => x.InterrogatedByOthers,
@@ -377,7 +380,7 @@ public sealed class QueryStats
     #endregion
 
     #region 9. Systemd
-    public static Task SendSystemdFandomLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendSystemdFandomLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🐧 Who's the biggest systemd fan in this chat?",
                                 null,
@@ -385,65 +388,81 @@ public sealed class QueryStats
                                 cancellationToken);
     #endregion
 
-    public static Task SendGrassGrownLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendGrassGrownLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🌿 生草排行榜",
                                 x => x.GrassGrown,
                                 x => x.GrassGrown,
                                 cancellationToken);
 
-    public static Task SendDemandingLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendDemandingLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "👉 Who's the most demanding person in this chat?",
                                 x => x.CommandsHandled,
                                 x => x.CommandsHandled,
                                 cancellationToken);
 
-    public static Task SendTalkativeLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendTalkativeLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🗣️ Who's the most talkative person in this chat?",
                                 x => x.MessagesProcessed,
                                 x => x.MessagesProcessed,
                                 cancellationToken);
 
-    public static Task SendTwoTripleThreeLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendTwoTripleThreeLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🥈 2333 排行榜",
                                 x => x.TwoTripleThreesUsed,
                                 x => x.TwoTripleThreesUsed,
                                 cancellationToken);
 
-    public static Task SendParenthesesUnenclosedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
+    public Task SendParenthesesUnenclosedLeaderboardAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => SendLeaderboardAsync(commandContext,
                                 "🌓 括号发一半排行榜",
                                 x => x.ParenthesesUnenclosed,
                                 x => x.ParenthesesUnenclosed,
                                 cancellationToken);
 
-    private static async Task SendLeaderboardAsync(
+    private Task SendLeaderboardAsync(
         CommandContext commandContext,
         string? title,
-        Func<GroupData, ulong>? getTotal,
-        Func<UserData, ulong> getStats,
+        Func<GroupRecord, long>? getTotal,
+        Expression<Func<UserRecord, long>> getStats,
         CancellationToken cancellationToken = default)
     {
-        var groupData = commandContext.GroupData;
+        var groupData = commandContext.Group;
         if (groupData is null)
         {
-            await commandContext.ReplyWithTextMessageAsync("This command can only be used in group chats.", cancellationToken: cancellationToken);
-            return;
+            return commandContext.ReplyWithTextMessageAsync("This command can only be used in group chats.", cancellationToken: cancellationToken);
         }
 
+        var groupId = groupData.Id;
+        var total = getTotal?.Invoke(groupData);
+        return SendLeaderboardCoreAsync(commandContext, groupId, title, total, getStats, cancellationToken);
+    }
+
+    private async Task SendLeaderboardCoreAsync(
+        CommandContext commandContext,
+        long groupId,
+        string? title,
+        long? total,
+        Expression<Func<UserRecord, long>> getStats,
+        CancellationToken cancellationToken)
+    {
         var sendDummyReplyTask = commandContext.ReplyWithTextMessageAsync("Querying user information...", cancellationToken: cancellationToken);
 
-        var generateLeaderboardTasks = groupData.Members.OrderByDescending(x => getStats(x.Value))
-                                                        .Take(10)
-                                                        .Select(async x => (await GetChatMemberFirstName(commandContext, x.Key, cancellationToken), getStats(x.Value)));
-        (string firstName, ulong stats)[] leaderboard = await Task.WhenAll(generateLeaderboardTasks);
+        List<LeaderboardEntry> ranked;
+        await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            ranked = await db.GetLeaderboardAsync(groupId, getStats, cancellationToken);
+        }
+
+        var generateLeaderboardTasks = ranked.Select(async x => (await GetChatMemberFirstName(commandContext, x.UserId, cancellationToken), x.Value));
+        (string firstName, long stats)[] leaderboard = await Task.WhenAll(generateLeaderboardTasks);
 
         var dummyReply = await sendDummyReplyTask;
 
-        if (leaderboard.Length == 0 || leaderboard[0].stats == 0UL)
+        if (leaderboard.Length == 0 || leaderboard[0].stats <= 0L)
         {
             await commandContext.EditMessageTextWithRetryAsync(
                 dummyReply.Id,
@@ -460,9 +479,9 @@ public sealed class QueryStats
             replyBuilder.AppendLine($"*{ChatHelper.EscapeMarkdownV2Plaintext(title)}*");
         }
 
-        if (getTotal is not null)
+        if (total is not null)
         {
-            replyBuilder.AppendLine($"Total: *{getTotal(groupData)}*");
+            replyBuilder.AppendLine($"Total: *{total.Value}*");
         }
 
         var maxNameLength = leaderboard.Max(x => x.firstName.Length);
@@ -471,8 +490,8 @@ public sealed class QueryStats
 
         for (var i = 0; i < leaderboard.Length; i++)
         {
-            var barsCount = 10UL * leaderboard[i].stats / leaderboard[0].stats;
-            var bars = new string('█', Convert.ToInt32(barsCount));
+            ulong barsCount = (ulong)leaderboard[i].stats * 10UL / (ulong)leaderboard[0].stats;
+            string bars = new('█', (int)barsCount);
             replyBuilder.AppendLine($"{i + 1,2}. {ChatHelper.EscapeMarkdownV2CodeBlock(leaderboard[i].firstName).PadRight(maxNameLength)} {leaderboard[i].stats,10} {bars}");
         }
 

@@ -10,7 +10,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <IsAotCompatible>true</IsAotCompatible>
     <AssemblyName>cubic-bot-telegram-tool</AssemblyName>
     <Version>1.2.0</Version>
   </PropertyGroup>

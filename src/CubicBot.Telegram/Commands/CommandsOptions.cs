@@ -1,6 +1,6 @@
-﻿namespace CubicBot.Telegram.Commands;
+namespace CubicBot.Telegram.Commands;
 
-public sealed class CommandsConfig
+public sealed class CommandsOptions
 {
     public bool EnablePersonal { get; set; } = true;
     public bool EnableCommon { get; set; } = true;

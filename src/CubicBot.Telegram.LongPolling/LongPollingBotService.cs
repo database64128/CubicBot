@@ -1,11 +1,19 @@
-﻿using Telegram.Bot;
+﻿using CubicBot.Telegram.Storage;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Telegram.Bot;
 using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
 namespace CubicBot.Telegram.LongPolling;
 
-public sealed partial class LongPollingBotService(ILogger<LongPollingBotService> logger, IHttpClientFactory httpClientFactory) : BotService(logger, httpClientFactory.CreateClient())
+public sealed partial class LongPollingBotService(
+    ILogger<LongPollingBotService> logger,
+    IOptions<BotOptions> botOptions,
+    IDbContextFactory<BotDatabase> dbFactory,
+    IHttpClientFactory httpClientFactory,
+    IHostApplicationLifetime lifetime) : BotService(logger, botOptions, dbFactory, httpClientFactory.CreateClient(), lifetime)
 {
     private Task? _pollUpdatesTask;
 

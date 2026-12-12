@@ -1,4 +1,6 @@
-﻿namespace CubicBot.Telegram.Stats;
+using CubicBot.Telegram.Stats;
+
+namespace CubicBot.Telegram.Legacy;
 
 public sealed class UserData : ChatData
 {

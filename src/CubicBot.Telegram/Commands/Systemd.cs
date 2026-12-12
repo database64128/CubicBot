@@ -144,5 +144,5 @@ Reply to a message to use the sender's name as the unit\.";
     private static Task<Message> SendHelpAsync(CommandContext commandContext, string errMsgMarkdownV2, CancellationToken cancellationToken = default)
         => commandContext.ReplyWithTextMessageAsync(errMsgMarkdownV2 + HelpMarkdownV2, parseMode: ParseMode.MarkdownV2, cancellationToken: cancellationToken);
 
-    public static void CountSystemctlCalls(CommandContext commandContext) => commandContext.MemberOrUserData.SystemctlCommandsUsed++;
+    public static void CountSystemctlCalls(CommandContext commandContext) => commandContext.Actor.SystemctlCommandsUsed++;
 }

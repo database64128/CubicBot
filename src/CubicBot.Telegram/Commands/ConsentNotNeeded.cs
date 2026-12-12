@@ -69,10 +69,10 @@ public static class ConsentNotNeeded
 
     public static void CountCooks(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.MealsCooked++;
+        commandContext.Actor.MealsCooked++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.CookedByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.CookedByOthers++;
     }
 
     public static Task ThrowAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -98,10 +98,10 @@ public static class ConsentNotNeeded
 
     public static void CountThrows(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.PersonsThrown++;
+        commandContext.Actor.PersonsThrown++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.ThrownByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.ThrownByOthers++;
     }
 
     public static Task CatchAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -130,10 +130,10 @@ public static class ConsentNotNeeded
 
     public static void CountCatches(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.PersonsCaught++;
+        commandContext.Actor.PersonsCaught++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.CaughtByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.CaughtByOthers++;
     }
 
     public static Task ForceAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -154,10 +154,10 @@ public static class ConsentNotNeeded
 
     public static void CountForceUsed(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.ForceUsed++;
+        commandContext.Actor.ForceUsed++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.ForcedByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.ForcedByOthers++;
     }
 
     public static Task TouchAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -197,10 +197,10 @@ public static class ConsentNotNeeded
 
     public static void CountTouches(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.TouchesGiven++;
+        commandContext.Actor.TouchesGiven++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.TouchesReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.TouchesReceived++;
     }
 
     public static Task FuckAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -228,13 +228,13 @@ public static class ConsentNotNeeded
 
     public static void CountSex(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.SexInitiated++;
+        commandContext.Actor.SexInitiated++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.SexInitiated++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.SexReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.SexReceived++;
     }
 
     private static Task<Message> DoActionAsync(CommandContext commandContext, string actionMiddle, string actionEnd, string selfEmoji, CancellationToken cancellationToken = default)

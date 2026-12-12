@@ -4,7 +4,6 @@
     <Authors>database64128</Authors>
     <Copyright>© 2024 database64128</Copyright>
     <Description>A stupid and annoying chatbot for your group chats.</Description>
-    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>CubicBot.Telegram</PackageId>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/database64128/CubicBot</PackageProjectUrl>
@@ -28,6 +27,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
     <PackageReference Include="Telegram.Bot" Version="22.10.5.1" />
   </ItemGroup>
 

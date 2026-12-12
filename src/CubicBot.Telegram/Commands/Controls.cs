@@ -5,9 +5,9 @@ namespace CubicBot.Telegram.Commands;
 
 public sealed class Controls
 {
-    public Controls(Config config, List<CubicBotCommand> commands)
+    public Controls(BotOptions options, List<CubicBotCommand> commands)
     {
-        if (config.Stats.EnableParenthesisEnclosure)
+        if (options.Stats.EnableParenthesisEnclosure)
         {
             commands.Add(new("toggle_pea", "🔘 Toggle Parenthesis Enclosure Assurance in this chat.", ToggleParenthesisEnclosureAssuranceAsync));
         }
@@ -15,9 +15,9 @@ public sealed class Controls
 
     public static Task ToggleParenthesisEnclosureAssuranceAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
     {
-        var ensureParenthesisEnclosure = commandContext.ChatData.EnsureParenthesisEnclosure;
+        var ensureParenthesisEnclosure = commandContext.Chat.EnsureParenthesisEnclosure;
         ensureParenthesisEnclosure ^= true;
-        commandContext.ChatData.EnsureParenthesisEnclosure = ensureParenthesisEnclosure;
+        commandContext.Chat.EnsureParenthesisEnclosure = ensureParenthesisEnclosure;
 
         var responseMarkdownV2 = ensureParenthesisEnclosure switch
         {

@@ -1,5 +1,4 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
 
 namespace CubicBot.Telegram.Commands;
 
@@ -55,10 +54,10 @@ public static class ChineseTasks
 
     public static void CountOKs(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.OkaysSaid++;
+        commandContext.Actor.OkaysSaid++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.OkaysReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.OkaysReceived++;
     }
 
     public static async Task AssignAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -81,10 +80,10 @@ public static class ChineseTasks
 
     public static void CountAssignments(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.AssignmentsCreated++;
+        commandContext.Actor.AssignmentsCreated++;
 
-        var targetUserData = commandContext.ReplyToMessageContext?.MemberOrUserData ?? commandContext.MemberOrUserData;
-        targetUserData.AssignmentsReceived++;
+        var targetPersonal = commandContext.ReplyToMessageContext?.Actor ?? commandContext.Actor;
+        targetPersonal.AssignmentsReceived++;
     }
 
     public static Task UnassignAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -96,9 +95,9 @@ public static class ChineseTasks
 
     public static void CountUnassign(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.UnassignInitiated++;
+        commandContext.Actor.UnassignInitiated++;
 
-        var targetUserData = commandContext.ReplyToMessageContext?.MemberOrUserData ?? commandContext.MemberOrUserData;
-        targetUserData.UnassignReceived++;
+        var targetPersonal = commandContext.ReplyToMessageContext?.Actor ?? commandContext.Actor;
+        targetPersonal.UnassignReceived++;
     }
 }

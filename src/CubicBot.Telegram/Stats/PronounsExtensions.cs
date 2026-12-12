@@ -8,7 +8,8 @@ public static class PronounsExtensions
     /// </summary>
     /// <returns>The pronouns of the message sender in the current context.</returns>
     public static Pronouns GetPronounsToUse(this MessageContext messageContext)
-        => messageContext.MemberOrUserData.PreferredPronouns
-        ?? messageContext.UserData.DefaultPronouns
-        ?? messageContext.UserData.PronounList.FirstOrDefault(Pronouns.Neutral);
+        => messageContext.Actor.GetPronouns(PronounKind.Preferred)
+        ?? messageContext.Personal.GetPronouns(PronounKind.Default)
+        ?? messageContext.Personal.ListedPronouns.FirstOrDefault()?.Value
+        ?? Pronouns.Neutral;
 }

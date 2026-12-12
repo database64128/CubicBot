@@ -16,15 +16,15 @@ public sealed partial class Grass : IStatsCollector
         if (!IsGrowingGrass(messageContext.Text))
             return Task.CompletedTask;
 
-        var grassGrown = messageContext.MemberOrUserData.GrassGrown;
+        var grassGrown = messageContext.Actor.GrassGrown;
         grassGrown++;
-        messageContext.MemberOrUserData.GrassGrown = grassGrown;
+        messageContext.Actor.GrassGrown = grassGrown;
 
-        if (messageContext.GroupData is GroupData groupData)
+        if (messageContext.Group is GroupRecord groupData)
             groupData.GrassGrown++;
 
         // Assign achievement on 8, 16, 32...
-        if (!BitOperations.IsPow2(grassGrown) || grassGrown <= 4UL)
+        if (!BitOperations.IsPow2(grassGrown) || grassGrown <= 4L)
             return Task.CompletedTask;
 
         const string msgPrefix = "🏆 Achievement Unlocked: ";

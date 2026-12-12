@@ -1,5 +1,4 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
 
 namespace CubicBot.Telegram.Commands;
 
@@ -46,9 +45,9 @@ public static class Chinese
 
     public static void CountInterrogations(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.InterrogationsInitiated++;
+        commandContext.Actor.InterrogationsInitiated++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.InterrogationsInitiated++;
 
         if (commandContext.ReplyToMessageContext is MessageContext replyToMessageContext)
@@ -57,9 +56,9 @@ public static class Chinese
 
     private static void CountInterrogatedByOthers(MessageContext messageContext)
     {
-        messageContext.MemberOrUserData.InterrogatedByOthers++;
+        messageContext.Actor.InterrogatedByOthers++;
 
-        if (messageContext.GroupData is GroupData groupData)
+        if (messageContext.Group is GroupRecord groupData)
             groupData.InterrogatedByOthers++;
     }
 }

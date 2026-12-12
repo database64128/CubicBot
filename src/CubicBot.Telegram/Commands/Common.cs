@@ -58,18 +58,18 @@ public static class Common
 
     public static void CountApologies(CommandContext commandContext)
     {
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
         {
-            commandContext.MemberOrUserData.ApologiesSent++;
-            replyToMemberOrUserData.ApologiesReceived++;
+            commandContext.Actor.ApologiesSent++;
+            replyToActor.ApologiesReceived++;
         }
         else if (commandContext.Argument is not null)
         {
-            commandContext.MemberOrUserData.ApologiesSent++;
+            commandContext.Actor.ApologiesSent++;
         }
         else
         {
-            commandContext.MemberOrUserData.ApologiesReceived++;
+            commandContext.Actor.ApologiesReceived++;
         }
     }
 
@@ -102,7 +102,7 @@ public static class Common
         return commandContext.SendTextMessageAsync(argument, parseMode: ParseMode.MarkdownV2, cancellationToken: cancellationToken);
     }
 
-    public static void CountChants(CommandContext commandContext) => commandContext.MemberOrUserData.ChantsUsed++;
+    public static void CountChants(CommandContext commandContext) => commandContext.Actor.ChantsUsed++;
 
     public static Task DrinkAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
     {
@@ -128,10 +128,10 @@ public static class Common
 
     public static void CountDrinks(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.DrinksTaken++;
+        commandContext.Actor.DrinksTaken++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.DrankByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.DrankByOthers++;
     }
 
     public static Task MeAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -163,7 +163,7 @@ public static class Common
         return commandContext.SendTextMessageAsync(text, entities: entities, cancellationToken: cancellationToken);
     }
 
-    public static void CountMes(CommandContext commandContext) => commandContext.MemberOrUserData.MesUsed++;
+    public static void CountMes(CommandContext commandContext) => commandContext.Actor.MesUsed++;
 
     public static Task SayThankAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
     {
@@ -183,28 +183,28 @@ public static class Common
 
     public static void CountThankYous(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.ThankYousSent++;
+        commandContext.Actor.ThankYousSent++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.ThankYousReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.ThankYousReceived++;
     }
 
     public static Task SayThanksAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => commandContext.ReplyWithTextMessageAsync("You're welcome! 🦾", cancellationToken: cancellationToken);
 
-    public static void CountThanks(CommandContext commandContext) => commandContext.MemberOrUserData.ThanksSaid++;
+    public static void CountThanks(CommandContext commandContext) => commandContext.Actor.ThanksSaid++;
 
     public static Task VaccinateAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
         => commandContext.ReplyToGrandparentWithTextMessageAsync("💉", cancellationToken: cancellationToken);
 
     public static void CountVaccinations(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.VaccinationShotsAdministered++;
+        commandContext.Actor.VaccinationShotsAdministered++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.VaccinationShotsAdministered++;
 
-        var targetUserData = commandContext.ReplyToMessageContext?.MemberOrUserData ?? commandContext.MemberOrUserData;
-        targetUserData.VaccinationShotsReceived++;
+        var targetPersonal = commandContext.ReplyToMessageContext?.Actor ?? commandContext.Actor;
+        targetPersonal.VaccinationShotsReceived++;
     }
 }

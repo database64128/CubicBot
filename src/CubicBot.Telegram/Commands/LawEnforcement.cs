@@ -65,8 +65,8 @@ public static class LawEnforcement
 
     public static void CountCopCalls(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.CopCallsMade++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.CopCallsMade++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.CopCallsMade++;
         }
@@ -88,13 +88,13 @@ public static class LawEnforcement
 
     public static void CountArrests(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.ArrestsMade++;
+        commandContext.Actor.ArrestsMade++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.ArrestsMade++;
 
-        var targetUserData = commandContext.ReplyToMessageContext?.MemberOrUserData ?? commandContext.MemberOrUserData;
-        targetUserData.ArrestsReceived++;
+        var targetPersonal = commandContext.ReplyToMessageContext?.Actor ?? commandContext.Actor;
+        targetPersonal.ArrestsReceived++;
     }
 
     public static Task GuiltyOrNotAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -111,13 +111,13 @@ public static class LawEnforcement
 
     public static void CountLawsuits(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.VerdictsGiven++;
+        commandContext.Actor.VerdictsGiven++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.VerdictsGiven++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.VerdictsReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.VerdictsReceived++;
     }
 
     public static async Task OverthrowAsync(CommandContext commandContext, CancellationToken cancellationToken = default)
@@ -154,12 +154,12 @@ public static class LawEnforcement
 
     public static void CountOverthrows(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.OverthrowAttempts++;
+        commandContext.Actor.OverthrowAttempts++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.OverthrowAttempts++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.OverthrowAttemptsReceived++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.OverthrowAttemptsReceived++;
     }
 }

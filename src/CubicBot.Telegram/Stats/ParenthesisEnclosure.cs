@@ -6,8 +6,6 @@ namespace CubicBot.Telegram.Stats;
 
 public sealed class ParenthesisEnclosure : IStatsCollector
 {
-    private readonly List<char> _compensation = [];
-
     private static readonly FrozenDictionary<char, char> s_enclosureDict = FrozenDictionary.ToFrozenDictionary(new Dictionary<char, char>
     {
         // bi-directional
@@ -36,8 +34,10 @@ public sealed class ParenthesisEnclosure : IStatsCollector
         ['”'] = '“',
     });
 
-    public bool AnalyzeMessage(ReadOnlySpan<char> msg)
+    public static string GetCompensationString(ReadOnlySpan<char> msg)
     {
+        List<char>? compensation = null;
+
         for (var i = 0; i < msg.Length; i++)
         {
             // Short-circuit 'x'.
@@ -61,48 +61,39 @@ public sealed class ParenthesisEnclosure : IStatsCollector
             // Handle enclosure signs.
             if (s_enclosureDict.TryGetValue(msg[i], out var otherHalf))
             {
-                var lastThisHalfMatch = _compensation.LastIndexOf(msg[i]);
+                compensation ??= [];
+                var lastThisHalfMatch = compensation.LastIndexOf(msg[i]);
                 if (lastThisHalfMatch != -1)
                 {
-                    _compensation.RemoveAt(lastThisHalfMatch);
+                    compensation.RemoveAt(lastThisHalfMatch);
                 }
                 else
                 {
-                    _compensation.Add(otherHalf);
+                    compensation.Add(otherHalf);
                 }
             }
         }
 
-        return _compensation.Count > 0;
-    }
-
-    public string GetCompensationString()
-    {
-        var compensation = new string(CollectionsMarshal.AsSpan(_compensation));
-        return compensation;
+        return compensation is { Count: > 0 }
+            ? new string(CollectionsMarshal.AsSpan(compensation))
+            : "";
     }
 
     public Task CollectAsync(MessageContext messageContext, CancellationToken cancellationToken = default)
     {
-        var task = Task.CompletedTask;
+        var compensation = GetCompensationString(messageContext.Text);
+        if (compensation.Length == 0)
+            return Task.CompletedTask;
 
-        if (AnalyzeMessage(messageContext.Text))
+        messageContext.Actor.ParenthesesUnenclosed += compensation.Length;
+
+        if (messageContext.Group is GroupRecord groupData)
         {
-            messageContext.MemberOrUserData.ParenthesesUnenclosed += (ulong)_compensation.Count;
-
-            if (messageContext.GroupData is GroupData groupData)
-            {
-                groupData.ParenthesesUnenclosed += (ulong)_compensation.Count;
-            }
-
-            if (messageContext.ChatData.EnsureParenthesisEnclosure)
-            {
-                task = messageContext.ReplyWithTextMessageAsync(GetCompensationString(), cancellationToken: cancellationToken);
-            }
-
-            _compensation.Clear();
+            groupData.ParenthesesUnenclosed += compensation.Length;
         }
 
-        return task;
+        return messageContext.Chat.EnsureParenthesisEnclosure
+            ? messageContext.ReplyWithTextMessageAsync(compensation, cancellationToken: cancellationToken)
+            : Task.CompletedTask;
     }
 }

@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <IsAotCompatible>true</IsAotCompatible>
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <AssemblyName>cubic-bot-telegram-long-polling</AssemblyName>
     <Version>1.2.0</Version>

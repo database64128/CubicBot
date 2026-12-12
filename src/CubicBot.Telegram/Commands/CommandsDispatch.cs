@@ -1,5 +1,5 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Collections.Frozen;
 using System.Collections.ObjectModel;
@@ -8,55 +8,55 @@ namespace CubicBot.Telegram.Commands;
 
 public sealed partial class CommandsDispatch : IDispatch
 {
-    private readonly Config _config;
+    private readonly BotOptions _options;
     private readonly string _botUsername;
     private readonly ILogger _logger;
     private readonly FrozenDictionary<string, CubicBotCommand> _commandDict;
 
     public ReadOnlyCollection<CubicBotCommand> Commands { get; }
 
-    public CommandsDispatch(Config config, string botUsername, ILogger logger)
+    public CommandsDispatch(BotOptions options, IDbContextFactory<BotDatabase> dbFactory, string botUsername, ILogger logger)
     {
-        _config = config;
+        _options = options;
         _botUsername = botUsername;
         _logger = logger;
 
         var commands = new List<CubicBotCommand>();
 
-        if (config.Commands.EnablePersonal)
+        if (options.Commands.EnablePersonal)
             Personal.AddCommands(commands);
 
-        if (config.Commands.EnableCommon)
+        if (options.Commands.EnableCommon)
             Common.AddCommands(commands);
 
-        if (config.Commands.EnableDice)
+        if (options.Commands.EnableDice)
             Dice.AddCommands(commands);
 
-        if (config.Commands.EnableConsentNotNeeded)
+        if (options.Commands.EnableConsentNotNeeded)
             ConsentNotNeeded.AddCommands(commands);
 
-        if (config.Commands.EnableNonVegan)
+        if (options.Commands.EnableNonVegan)
             NonVegan.AddCommands(commands);
 
-        if (config.Commands.EnableLawEnforcement)
+        if (options.Commands.EnableLawEnforcement)
             LawEnforcement.AddCommands(commands);
 
-        if (config.Commands.EnablePublicServices)
+        if (options.Commands.EnablePublicServices)
             PublicServices.AddCommands(commands);
 
-        if (config.Commands.EnableChinese)
+        if (options.Commands.EnableChinese)
             Chinese.AddCommands(commands);
 
-        if (config.Commands.EnableChineseTasks)
+        if (options.Commands.EnableChineseTasks)
             ChineseTasks.AddCommands(commands);
 
-        if (config.Commands.EnableSystemd)
+        if (options.Commands.EnableSystemd)
             Systemd.AddCommands(commands);
 
-        if (config.EnableStats)
+        if (options.EnableStats)
         {
-            _ = new QueryStats(config, commands);
-            _ = new Controls(config, commands);
+            _ = new QueryStats(options, dbFactory, commands);
+            _ = new Controls(options, commands);
         }
 
         Commands = commands.AsReadOnly();
@@ -76,19 +76,22 @@ public sealed partial class CommandsDispatch : IDispatch
         if (_commandDict.TryGetValue(command, out var botCommand))
         {
             var commandContext = new CommandContext(messageContext, command, argument);
-            var handleTask = botCommand.HandlerAsync(commandContext, cancellationToken);
 
-            if (_config.EnableStats && _config.Stats.EnableCommandStats)
+            if (_options.EnableStats && _options.Stats.EnableCommandStats)
             {
                 CountCommandsHandled(commandContext);
                 botCommand.StatsCollector?.Invoke(commandContext);
+
+                var handleTask = botCommand.HandlerAsync(commandContext, cancellationToken);
                 if (botCommand.StatsCollectorAsync is not null)
                 {
                     return Task.WhenAll(handleTask, botCommand.StatsCollectorAsync(commandContext, cancellationToken));
                 }
+
+                return handleTask;
             }
 
-            return handleTask;
+            return botCommand.HandlerAsync(commandContext, cancellationToken);
         }
 
         return Task.CompletedTask;
@@ -96,9 +99,9 @@ public sealed partial class CommandsDispatch : IDispatch
 
     private static void CountCommandsHandled(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.CommandsHandled++;
+        commandContext.Actor.CommandsHandled++;
 
-        if (commandContext.GroupData is GroupData groupData)
+        if (commandContext.Group is GroupRecord groupData)
             groupData.CommandsHandled++;
     }
 

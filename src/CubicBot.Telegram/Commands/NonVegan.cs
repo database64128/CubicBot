@@ -1,5 +1,4 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
 
 namespace CubicBot.Telegram.Commands;
 
@@ -45,9 +44,9 @@ public static class NonVegan
 
     public static void CountEats(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.FoodEaten++;
+        commandContext.Actor.FoodEaten++;
 
-        if (commandContext.ReplyToMessageContext?.MemberOrUserData is UserData replyToMemberOrUserData)
-            replyToMemberOrUserData.EatenByOthers++;
+        if (commandContext.ReplyToMessageContext?.Actor is UserRecord replyToActor)
+            replyToActor.EatenByOthers++;
     }
 }

@@ -1,5 +1,5 @@
-using CubicBot.Telegram.Stats;
 using CubicBot.Telegram.Utils;
+using Microsoft.EntityFrameworkCore;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -11,8 +11,7 @@ namespace CubicBot.Telegram;
 /// </summary>
 public class MessageContext
 {
-    private readonly Data _data;
-    private MessageContext? _replyToMessageContext;
+    private readonly MessageContext? _replyToMessageContext;
 
     /// <summary>
     /// Gets the bot client.
@@ -37,70 +36,104 @@ public class MessageContext
     /// <summary>
     /// Gets the user's personal stats object.
     /// </summary>
-    public UserData UserData { get; }
+    public UserRecord Personal { get; }
 
     /// <summary>
     /// Gets the group's stats object.
     /// Null if the message was from a private chat.
     /// </summary>
-    public GroupData? GroupData { get; }
+    public GroupRecord? Group { get; }
 
     /// <summary>
     /// Gets the group member's stats object.
     /// Null if the message was from a private chat.
     /// </summary>
-    public UserData? MemberData { get; }
+    public UserRecord? Member { get; }
 
     /// <summary>
     /// Gets the stats object of the current chat.
     /// </summary>
-    public ChatData ChatData { get; }
+    public ChatCounters Chat { get; }
 
     /// <summary>
     /// Gets the user's stats object in the current chat.
     /// </summary>
-    public UserData MemberOrUserData { get; }
+    public UserRecord Actor { get; }
 
     /// <summary>
     /// Gets the <see cref="MessageContext"/> of the message replied by the current message.
     /// Null if the message was not a reply.
     /// </summary>
-    public MessageContext? ReplyToMessageContext
-    {
-        get
-        {
-            if (_replyToMessageContext is null && Message.ReplyToMessage is not null)
-            {
-                _replyToMessageContext = new(BotClient, Message.ReplyToMessage, _data);
-            }
-            return _replyToMessageContext;
-        }
-    }
+    public MessageContext? ReplyToMessageContext => _replyToMessageContext;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MessageContext"/> class.
-    /// </summary>
-    public MessageContext(ITelegramBotClient botClient, Message message, Data data)
+    private MessageContext(ITelegramBotClient botClient, Message message,
+        UserRecord user, GroupRecord? group, UserRecord? member, MessageContext? reply)
     {
-        _data = data;
         BotClient = botClient;
         Message = message;
         Text = ChatHelper.GetMessageText(message);
         UserId = ChatHelper.GetMessageSenderId(message);
-        UserData = data.GetOrCreateUserData(UserId);
+        Personal = user;
+        Group = group;
+        Member = member;
+        Chat = (ChatCounters?)group ?? user;
+        Actor = member ?? user;
+        _replyToMessageContext = reply;
+    }
 
+    public static async Task<MessageContext> CreateAsync(ITelegramBotClient botClient, Message message, BotDatabase database, CancellationToken cancellationToken = default)
+    {
+        HashSet<long> userIds = [];
+        HashSet<long> groupIds = [];
+        for (var current = message; current is not null; current = current.ReplyToMessage)
+        {
+            userIds.Add(ChatHelper.GetMessageSenderId(current));
+            if (current.Chat.Type is not ChatType.Private)
+            {
+                if (current.Chat.Id == 0)
+                    throw new InvalidDataException("Group ID 0 is reserved for personal data.");
+                groupIds.Add(current.Chat.Id);
+            }
+        }
+
+        if (groupIds.Count > 0)
+            await database.Groups.Where(x => groupIds.Contains(x.Id)).LoadAsync(cancellationToken);
+        var scopes = groupIds.Append(0).ToArray();
+        await database.Users.Include(x => x.Pronouns)
+            .Where(x => scopes.Contains(x.GroupId) && userIds.Contains(x.UserId)).LoadAsync(cancellationToken);
+        return Create(botClient, message, database);
+    }
+
+    private static MessageContext Create(ITelegramBotClient botClient, Message message, BotDatabase database)
+    {
+        var userId = ChatHelper.GetMessageSenderId(message);
+        var user = GetUser(database, 0, userId);
+        GroupRecord? group = null;
+        UserRecord? member = null;
         if (message.Chat.Type is not ChatType.Private)
         {
-            GroupData = data.GetOrCreateGroupData(message.Chat.Id);
-            MemberData = GroupData.GetOrCreateUserData(UserId);
-            ChatData = GroupData;
-            MemberOrUserData = MemberData;
+            var groupId = message.Chat.Id;
+            group = database.Groups.Local.FirstOrDefault(x => x.Id == groupId);
+            if (group is null)
+            {
+                group = new GroupRecord { Id = groupId };
+                database.Groups.Add(group);
+            }
+            member = GetUser(database, groupId, userId);
         }
-        else
+        var reply = message.ReplyToMessage is null ? null : Create(botClient, message.ReplyToMessage, database);
+        return new MessageContext(botClient, message, user, group, member, reply);
+    }
+
+    private static UserRecord GetUser(BotDatabase database, long groupId, long userId)
+    {
+        var user = database.Users.Local.FirstOrDefault(x => x.GroupId == groupId && x.UserId == userId);
+        if (user is null)
         {
-            ChatData = UserData;
-            MemberOrUserData = UserData;
+            user = new UserRecord { GroupId = groupId, UserId = userId };
+            database.Users.Add(user);
         }
+        return user;
     }
 
     /// <summary>
@@ -109,16 +142,15 @@ public class MessageContext
     /// </summary>
     public MessageContext(MessageContext messageContext)
     {
-        _data = messageContext._data;
         _replyToMessageContext = messageContext._replyToMessageContext;
         BotClient = messageContext.BotClient;
         Message = messageContext.Message;
         Text = messageContext.Text;
         UserId = messageContext.UserId;
-        UserData = messageContext.UserData;
-        GroupData = messageContext.GroupData;
-        MemberData = messageContext.MemberData;
-        ChatData = messageContext.ChatData;
-        MemberOrUserData = messageContext.MemberOrUserData;
+        Personal = messageContext.Personal;
+        Group = messageContext.Group;
+        Member = messageContext.Member;
+        Chat = messageContext.Chat;
+        Actor = messageContext.Actor;
     }
 }

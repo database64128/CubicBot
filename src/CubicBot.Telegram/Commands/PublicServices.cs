@@ -1,5 +1,4 @@
-﻿using CubicBot.Telegram.Stats;
-using CubicBot.Telegram.Utils;
+﻿using CubicBot.Telegram.Utils;
 using System.Text;
 
 namespace CubicBot.Telegram.Commands;
@@ -64,8 +63,8 @@ public static class PublicServices
 
     public static void CountAmbulanceCalls(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.AmbulancesCalled++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.AmbulancesCalled++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.AmbulancesCalled++;
         }
@@ -99,8 +98,8 @@ public static class PublicServices
 
     public static void CountFireCalls(CommandContext commandContext)
     {
-        commandContext.MemberOrUserData.FiresReported++;
-        if (commandContext.GroupData is GroupData groupData)
+        commandContext.Actor.FiresReported++;
+        if (commandContext.Group is GroupRecord groupData)
         {
             groupData.FiresReported++;
         }

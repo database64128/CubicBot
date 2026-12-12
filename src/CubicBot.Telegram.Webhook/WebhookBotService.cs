@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Options;
+﻿using CubicBot.Telegram.Storage;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Telegram.Bot;
 using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types.Enums;
@@ -7,8 +9,11 @@ namespace CubicBot.Telegram.Webhook;
 
 public sealed partial class WebhookBotService(
     ILogger<WebhookBotService> logger,
+    IOptions<BotOptions> botOptions,
     IOptions<WebhookOptions> options,
-    IHttpClientFactory httpClientFactory) : BotService(logger, httpClientFactory.CreateClient())
+    IDbContextFactory<BotDatabase> dbFactory,
+    IHttpClientFactory httpClientFactory,
+    IHostApplicationLifetime lifetime) : BotService(logger, botOptions, dbFactory, httpClientFactory.CreateClient(), lifetime)
 {
     private readonly WebhookOptions _options = options.Value;
 

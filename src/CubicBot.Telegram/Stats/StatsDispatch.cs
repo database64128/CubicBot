@@ -4,27 +4,27 @@ public sealed class StatsDispatch : IDispatch
 {
     private readonly List<IStatsCollector> _collectors = [];
 
-    public StatsDispatch(StatsConfig config)
+    public StatsDispatch(StatsOptions options)
     {
-        if (config.EnableGrass)
+        if (options.EnableGrass)
         {
             var grass = new Grass();
             _collectors.Add(grass);
         }
 
-        if (config.EnableMessageCounter)
+        if (options.EnableMessageCounter)
         {
             var messageCounter = new MessageCounter();
             _collectors.Add(messageCounter);
         }
 
-        if (config.EnableTwoTripleThree)
+        if (options.EnableTwoTripleThree)
         {
             var twoTripleThree = new TwoTripleThree();
             _collectors.Add(twoTripleThree);
         }
 
-        if (config.EnableParenthesisEnclosure)
+        if (options.EnableParenthesisEnclosure)
         {
             var parenthesisEnclosure = new ParenthesisEnclosure();
             _collectors.Add(parenthesisEnclosure);
