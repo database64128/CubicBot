@@ -138,7 +138,7 @@ public static class LawEnforcement
                 _ => "member",
             };
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             title = "member";
         }

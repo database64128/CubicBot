@@ -9,7 +9,7 @@ using Telegram.Bot.Types;
 
 namespace CubicBot.Telegram;
 
-public abstract partial class BotService : IHostedService
+public abstract partial class BotService : IHostedService, IDisposable
 {
     private readonly ILogger<BotService> _logger;
     private readonly BotOptions _options;
@@ -91,7 +91,7 @@ public abstract partial class BotService : IHostedService
 
         LogStartedBot(me.Username, me.Id);
 
-        Cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Cts = new CancellationTokenSource();
         _handleUpdatesTask = updateHandler.RunAsync(_updateReader, Cts.Token);
         _ = _handleUpdatesTask.ContinueWith(t =>
         {
@@ -115,9 +115,11 @@ public abstract partial class BotService : IHostedService
             return;
         }
 
+        UpdateWriter.TryComplete();
+
         try
         {
-            Cts.Cancel();
+            await Cts.CancelAsync();
         }
         finally
         {
@@ -125,6 +127,20 @@ public abstract partial class BotService : IHostedService
             {
                 await _handleUpdatesTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
+        }
+    }
+
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Cts?.Dispose();
         }
     }
 }

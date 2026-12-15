@@ -58,7 +58,11 @@ public static class Personal
 
         if (string.IsNullOrEmpty(argument))
         {
-            if (pronounsList.Count == 1)
+            if (pronounsList.Count == 0)
+            {
+                responseMarkdownV2 = @"❌ You don't have any pronouns in your list\.";
+            }
+            else if (pronounsList.Count == 1)
             {
                 var pronouns = pronounsList[0].Value;
                 user.Pronouns.Remove(pronounsList[0]);
@@ -95,9 +99,11 @@ public static class Personal
         {
             var firstname = replyToMessageContext.Message.From?.FirstName ?? string.Empty;
             var firstnameEscaped = ChatHelper.EscapeMarkdownV2Plaintext(firstname);
-            var pronouns = replyToMessageContext.Actor.GetPronouns(PronounKind.Preferred)?.ToString()
-                ?? replyToMessageContext.Personal.GetPronouns(PronounKind.Default)?.ToString()
-                ?? string.Join(", ", replyToMessageContext.Personal.ListedPronouns.Select(x => ChatHelper.EscapeMarkdownV2Plaintext(x.Value.ToString())));
+            var selectedPronouns = replyToMessageContext.Actor.GetPronouns(PronounKind.Preferred)
+                ?? replyToMessageContext.Personal.GetPronouns(PronounKind.Default);
+            var pronouns = selectedPronouns is not null
+                ? ChatHelper.EscapeMarkdownV2Plaintext(selectedPronouns.ToString())
+                : string.Join(", ", replyToMessageContext.Personal.ListedPronouns.Select(x => ChatHelper.EscapeMarkdownV2Plaintext(x.Value.ToString())));
 
             var responseMarkdownV2 = pronouns.Length switch
             {

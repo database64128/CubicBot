@@ -426,7 +426,7 @@ public sealed class QueryStats
     private Task SendLeaderboardAsync(
         CommandContext commandContext,
         string? title,
-        Func<GroupRecord, long>? getTotal,
+        Expression<Func<GroupRecord, long>>? getTotal,
         Expression<Func<UserRecord, long>> getStats,
         CancellationToken cancellationToken = default)
     {
@@ -436,25 +436,35 @@ public sealed class QueryStats
             return commandContext.ReplyWithTextMessageAsync("This command can only be used in group chats.", cancellationToken: cancellationToken);
         }
 
-        var groupId = groupData.Id;
-        var total = getTotal?.Invoke(groupData);
-        return SendLeaderboardCoreAsync(commandContext, groupId, title, total, getStats, cancellationToken);
+        return SendLeaderboardCoreAsync(commandContext, groupData.Id, title, getTotal, getStats, cancellationToken);
     }
 
     private async Task SendLeaderboardCoreAsync(
         CommandContext commandContext,
         long groupId,
         string? title,
-        long? total,
+        Expression<Func<GroupRecord, long>>? getTotal,
         Expression<Func<UserRecord, long>> getStats,
         CancellationToken cancellationToken)
     {
         var sendDummyReplyTask = commandContext.ReplyWithTextMessageAsync("Querying user information...", cancellationToken: cancellationToken);
 
+        await commandContext.WaitForSaveAsync(cancellationToken);
+
         List<LeaderboardEntry> ranked;
+        long? total = null;
         await using (var db = await _dbFactory.CreateDbContextAsync(cancellationToken))
+        await using (await db.Database.BeginTransactionAsync(cancellationToken))
         {
             ranked = await db.GetLeaderboardAsync(groupId, getStats, cancellationToken);
+            if (getTotal is not null)
+            {
+                total = await db.Groups
+                    .AsNoTracking()
+                    .Where(x => x.Id == groupId)
+                    .Select(getTotal)
+                    .SingleOrDefaultAsync(cancellationToken);
+            }
         }
 
         var generateLeaderboardTasks = ranked.Select(async x => (await GetChatMemberFirstName(commandContext, x.UserId, cancellationToken), x.Value));
@@ -490,9 +500,9 @@ public sealed class QueryStats
 
         for (var i = 0; i < leaderboard.Length; i++)
         {
-            ulong barsCount = (ulong)leaderboard[i].stats * 10UL / (ulong)leaderboard[0].stats;
-            string bars = new('█', (int)barsCount);
-            replyBuilder.AppendLine($"{i + 1,2}. {ChatHelper.EscapeMarkdownV2CodeBlock(leaderboard[i].firstName).PadRight(maxNameLength)} {leaderboard[i].stats,10} {bars}");
+            var barsCount = (int)((UInt128)(ulong)leaderboard[i].stats * 10 / (ulong)leaderboard[0].stats);
+            string bars = new('█', barsCount);
+            replyBuilder.AppendLine($"{i + 1,2}. {ChatHelper.EscapeMarkdownV2CodeBlock(leaderboard[i].firstName.PadRight(maxNameLength))} {leaderboard[i].stats,10} {bars}");
         }
 
         replyBuilder.AppendLine("```");
@@ -513,7 +523,7 @@ public sealed class QueryStats
             var chatMember = await commandContext.BotClient.GetChatMember(commandContext.Message.Chat.Id, userId, cancellationToken);
             firstName = chatMember.User.FirstName;
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             firstName = "";
         }

@@ -149,16 +149,18 @@ public static class Common
 
         var text = $"* {message.From?.FirstName} {argument}";
 
-        var entities = new MessageEntity[]
-        {
-            new()
-            {
-                Type = MessageEntityType.TextMention,
-                Offset = 2,
-                Length = message.From?.FirstName?.Length ?? 0,
-                User = message.From,
-            },
-        };
+        MessageEntity[]? entities = message.From is { FirstName.Length: > 0 } from
+            ?
+            [
+                new()
+                {
+                    Type = MessageEntityType.TextMention,
+                    Offset = 2,
+                    Length = from.FirstName.Length,
+                    User = from,
+                },
+            ]
+            : null;
 
         return commandContext.SendTextMessageAsync(text, entities: entities, cancellationToken: cancellationToken);
     }

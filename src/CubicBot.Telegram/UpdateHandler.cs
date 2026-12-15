@@ -31,6 +31,12 @@ public sealed partial class UpdateHandler
         _logger = logger;
         _botClient = botClient;
 
+        if (options.EnableStats)
+        {
+            StatsDispatch statsDispatch = new(options.Stats);
+            _dispatches.Add(statsDispatch);
+        }
+
         if (options.EnableCommands)
         {
             CommandsDispatch commandsDispatch = new(options, dbFactory, botUsername, logger);
@@ -40,12 +46,6 @@ public sealed partial class UpdateHandler
         else
         {
             _commands = [];
-        }
-
-        if (options.EnableStats)
-        {
-            StatsDispatch statsDispatch = new(options.Stats);
-            _dispatches.Add(statsDispatch);
         }
     }
 
@@ -82,6 +82,7 @@ public sealed partial class UpdateHandler
     private async Task HandleMessageAsync(Message message, CancellationToken cancellationToken)
     {
         List<Task> replyTasks = [with(_dispatches.Count)];
+        var saveCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Serialize the short-lived DB load, synchronous stat/pronoun mutations, and SaveChangesAsync
         // so concurrent messages in the same chat never lose updates or hit SQLite write contention,
@@ -90,7 +91,7 @@ public sealed partial class UpdateHandler
         try
         {
             await using var database = await _dbFactory.CreateDbContextAsync(cancellationToken);
-            var messageContext = await MessageContext.CreateAsync(_botClient, message, database, cancellationToken);
+            var messageContext = await MessageContext.CreateAsync(_botClient, message, database, saveCompletion.Task, cancellationToken);
 
             foreach (var dispatch in _dispatches)
             {
@@ -98,9 +99,16 @@ public sealed partial class UpdateHandler
             }
 
             await database.SaveChangesAsync(CancellationToken.None);
+            saveCompletion.TrySetResult();
+        }
+        catch (Exception ex)
+        {
+            saveCompletion.TrySetException(ex);
+            throw;
         }
         finally
         {
+            saveCompletion.TrySetCanceled();
             _dbLock.Release();
         }
 

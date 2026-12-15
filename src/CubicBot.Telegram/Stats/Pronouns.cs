@@ -91,7 +91,7 @@ public record Pronouns(string Subject, string Object, string PossessiveDetermine
         }
 
         var parts = input.Split('/');
-        if (parts.Length == 5)
+        if (parts.Length == 5 && !parts.Any(string.IsNullOrWhiteSpace))
         {
             pronouns = new(parts[0], parts[1], parts[2], parts[3], parts[4]);
             return true;

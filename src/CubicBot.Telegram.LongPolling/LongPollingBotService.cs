@@ -21,19 +21,27 @@ public sealed partial class LongPollingBotService(
     {
         (TelegramBotClient bot, CancellationTokenSource cts) = await StartBotAsync(cancellationToken);
 
-        // Disable webhook.
-        while (true)
+        try
         {
-            try
+            // Disable webhook.
+            while (true)
             {
-                await bot.SetWebhook("", cancellationToken: cancellationToken);
-                break;
+                try
+                {
+                    await bot.SetWebhook("", cancellationToken: cancellationToken);
+                    break;
+                }
+                catch (RequestException ex)
+                {
+                    logger.LogWarning(ex, "Failed to disable webhook, retrying in 30 seconds");
+                    await Task.Delay(s_startupRetryInterval, cancellationToken);
+                }
             }
-            catch (RequestException ex)
-            {
-                logger.LogWarning(ex, "Failed to disable webhook, retrying in 30 seconds");
-                await Task.Delay(s_startupRetryInterval, cancellationToken);
-            }
+        }
+        catch
+        {
+            await StopAsync(CancellationToken.None);
+            throw;
         }
 
         _pollUpdatesTask = PollUpdatesAsync(bot, cts.Token);
@@ -71,7 +79,7 @@ public sealed partial class LongPollingBotService(
                 {
                     await Task.Delay(s_getUpdatesRetryInterval, cancellationToken);
                 }
-                catch (TaskCanceledException)
+                catch (OperationCanceledException)
                 {
                     return;
                 }

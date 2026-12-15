@@ -80,7 +80,7 @@ Reply to a message to use the sender's name as the unit\.";
         {
             SystemdUnitType.Target => command switch
             {
-                "stop" => @"Target units do not support stopping.\",
+                "stop" => @"Target units do not support stopping\.",
                 "reload" => @"Target units do not support reloading\.",
                 "restart" => @"Target units do not support restarting\.",
                 _ => null,

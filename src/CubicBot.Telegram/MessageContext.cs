@@ -12,6 +12,7 @@ namespace CubicBot.Telegram;
 public class MessageContext
 {
     private readonly MessageContext? _replyToMessageContext;
+    private readonly Task _savedTask;
 
     /// <summary>
     /// Gets the bot client.
@@ -67,7 +68,7 @@ public class MessageContext
     public MessageContext? ReplyToMessageContext => _replyToMessageContext;
 
     private MessageContext(ITelegramBotClient botClient, Message message,
-        UserRecord user, GroupRecord? group, UserRecord? member, MessageContext? reply)
+        UserRecord user, GroupRecord? group, UserRecord? member, MessageContext? reply, Task savedTask)
     {
         BotClient = botClient;
         Message = message;
@@ -79,9 +80,13 @@ public class MessageContext
         Chat = (ChatCounters?)group ?? user;
         Actor = member ?? user;
         _replyToMessageContext = reply;
+        _savedTask = savedTask;
     }
 
-    public static async Task<MessageContext> CreateAsync(ITelegramBotClient botClient, Message message, BotDatabase database, CancellationToken cancellationToken = default)
+    public static Task<MessageContext> CreateAsync(ITelegramBotClient botClient, Message message, BotDatabase database, CancellationToken cancellationToken = default) =>
+        CreateAsync(botClient, message, database, Task.CompletedTask, cancellationToken);
+
+    internal static async Task<MessageContext> CreateAsync(ITelegramBotClient botClient, Message message, BotDatabase database, Task savedTask, CancellationToken cancellationToken = default)
     {
         HashSet<long> userIds = [];
         HashSet<long> groupIds = [];
@@ -101,10 +106,10 @@ public class MessageContext
         var scopes = groupIds.Append(0).ToArray();
         await database.Users.Include(x => x.Pronouns)
             .Where(x => scopes.Contains(x.GroupId) && userIds.Contains(x.UserId)).LoadAsync(cancellationToken);
-        return Create(botClient, message, database);
+        return Create(botClient, message, database, savedTask);
     }
 
-    private static MessageContext Create(ITelegramBotClient botClient, Message message, BotDatabase database)
+    private static MessageContext Create(ITelegramBotClient botClient, Message message, BotDatabase database, Task savedTask)
     {
         var userId = ChatHelper.GetMessageSenderId(message);
         var user = GetUser(database, 0, userId);
@@ -121,8 +126,8 @@ public class MessageContext
             }
             member = GetUser(database, groupId, userId);
         }
-        var reply = message.ReplyToMessage is null ? null : Create(botClient, message.ReplyToMessage, database);
-        return new MessageContext(botClient, message, user, group, member, reply);
+        var reply = message.ReplyToMessage is null ? null : Create(botClient, message.ReplyToMessage, database, savedTask);
+        return new MessageContext(botClient, message, user, group, member, reply, savedTask);
     }
 
     private static UserRecord GetUser(BotDatabase database, long groupId, long userId)
@@ -143,6 +148,7 @@ public class MessageContext
     public MessageContext(MessageContext messageContext)
     {
         _replyToMessageContext = messageContext._replyToMessageContext;
+        _savedTask = messageContext._savedTask;
         BotClient = messageContext.BotClient;
         Message = messageContext.Message;
         Text = messageContext.Text;
@@ -153,4 +159,6 @@ public class MessageContext
         Chat = messageContext.Chat;
         Actor = messageContext.Actor;
     }
+
+    internal Task WaitForSaveAsync(CancellationToken cancellationToken = default) => _savedTask.WaitAsync(cancellationToken);
 }

@@ -365,7 +365,7 @@ public static partial class ChatHelper
             cancellationToken);
     }
 
-    [GeneratedRegex("[_*[\\]()~`>#+\\-=|{}.!]")]
+    [GeneratedRegex("""[\\_*[\]()~`>#+\-=|{}.!]""")]
     private static partial Regex EscapeMarkdownV2PlaintextRegex();
 
     [GeneratedRegex("[`\\\\]")]
@@ -436,8 +436,8 @@ public static partial class ChatHelper
         {
             if (atSignIndex != command.Length - 1)
             {
-                var atUsername = command[(atSignIndex + 1)..];
-                if (!atUsername.SequenceEqual(botUsername))
+                var atUsername = command.Slice(atSignIndex + 1);
+                if (!atUsername.Equals(botUsername, StringComparison.OrdinalIgnoreCase))
                 {
                     return (null, null);
                 }
