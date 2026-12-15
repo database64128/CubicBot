@@ -9,33 +9,6 @@ public sealed class BotDatabase(DbContextOptions<BotDatabase> options) : DbConte
     public const string DefaultPath = "data.db";
     public const string DefaultConnectionString = "Data Source=data.db";
 
-    private static readonly string[] s_leaderboardColumns =
-    [
-        nameof(UserRecord.ApologiesSent),
-        nameof(UserRecord.ApologiesReceived),
-        nameof(UserRecord.ChantsUsed),
-        nameof(UserRecord.DrinksTaken),
-        nameof(UserRecord.MesUsed),
-        nameof(UserRecord.ThankYousSent),
-        nameof(UserRecord.ThankYousReceived),
-        nameof(UserRecord.DicesThrown),
-        nameof(UserRecord.DartsThrown),
-        nameof(UserRecord.BasketballsThrown),
-        nameof(UserRecord.SoccerGoals),
-        nameof(UserRecord.SlotMachineRolled),
-        nameof(UserRecord.PinsKnocked),
-        nameof(UserRecord.SexInitiated),
-        nameof(UserRecord.ArrestsReceived),
-        nameof(UserRecord.InterrogationsInitiated),
-        nameof(UserRecord.InterrogatedByOthers),
-        nameof(UserRecord.SystemctlCommandsUsed),
-        nameof(UserRecord.GrassGrown),
-        nameof(UserRecord.CommandsHandled),
-        nameof(UserRecord.MessagesProcessed),
-        nameof(UserRecord.TwoTripleThreesUsed),
-        nameof(UserRecord.ParenthesesUnenclosed),
-    ];
-
     public DbSet<UserRecord> Users => Set<UserRecord>();
     public DbSet<GroupRecord> Groups => Set<GroupRecord>();
     public DbSet<PronounEntry> Pronouns => Set<PronounEntry>();
@@ -73,13 +46,6 @@ public sealed class BotDatabase(DbContextOptions<BotDatabase> options) : DbConte
                 .WithOne()
                 .HasForeignKey(x => new { x.GroupId, x.UserId })
                 .OnDelete(DeleteBehavior.Cascade);
-
-            foreach (var column in s_leaderboardColumns)
-            {
-                entity.HasIndex(nameof(UserRecord.GroupId), column, nameof(UserRecord.UserId))
-                    .IsDescending(false, true, false)
-                    .HasFilter($"\"{column}\" > 0");
-            }
         });
 
         modelBuilder.Entity<PronounEntry>(entity =>

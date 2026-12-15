@@ -16,7 +16,8 @@ public static class LeaderboardQueries
     {
         if (selector.Body is not MemberExpression { Expression: ParameterExpression, Member: PropertyInfo property } ||
             property.PropertyType != typeof(long) ||
-            database.Model.FindEntityType(typeof(UserRecord))?.FindProperty(property.Name) is null)
+            database.Model.FindEntityType(typeof(UserRecord))?.FindProperty(property.Name) is not { } efProperty ||
+            efProperty.IsPrimaryKey())
         {
             throw new ArgumentException("The leaderboard selector must name a mapped counter.", nameof(selector));
         }

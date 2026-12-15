@@ -45,7 +45,7 @@ public sealed class UserRecord : ChatCounters
 
     public IEnumerable<PronounEntry> ListedPronouns => Pronouns.Where(x => x.Kind == PronounKind.Listed).OrderBy(x => x.Position);
 
-    public bool HasPronouns(Pronouns value) => Pronouns.Any(x => x.Kind == PronounKind.Listed && x.Value == value);
+    public bool HasPronouns(Pronouns value) => Pronouns.Any(x => x.Kind == PronounKind.Listed && x.Matches(value));
 
     public void AddPronouns(Pronouns value)
     {
@@ -55,14 +55,23 @@ public sealed class UserRecord : ChatCounters
 
     public bool RemovePronouns(Pronouns value)
     {
-        var entry = ListedPronouns.FirstOrDefault(x => x.Value == value);
+        var entry = ListedPronouns.FirstOrDefault(x => x.Matches(value));
         return entry is not null && Pronouns.Remove(entry);
     }
 
-    public Pronouns? GetPronouns(PronounKind kind) => Pronouns.SingleOrDefault(x => x.Kind == kind)?.Value;
+    public Pronouns? GetPronouns(PronounKind kind)
+    {
+        if (kind == PronounKind.Listed)
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Use ListedPronouns for listed pronouns.");
+
+        return Pronouns.SingleOrDefault(x => x.Kind == kind)?.Value;
+    }
 
     public void SetPronouns(PronounKind kind, Pronouns? value)
     {
+        if (kind == PronounKind.Listed)
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Use AddPronouns or RemovePronouns for listed pronouns.");
+
         var entry = Pronouns.SingleOrDefault(x => x.Kind == kind);
         if (value is null)
         {

@@ -29,6 +29,13 @@ public sealed class PronounEntry
         }
     }
 
+    public bool Matches(Pronouns value) =>
+        Subject == value.Subject &&
+        Object == value.Object &&
+        PossessiveDeterminer == value.PossessiveDeterminer &&
+        PossessivePronoun == value.PossessivePronoun &&
+        Reflexive == value.Reflexive;
+
     public static PronounEntry Create(long groupId, long userId, PronounKind kind, int position, Pronouns value) => new()
     {
         GroupId = groupId,

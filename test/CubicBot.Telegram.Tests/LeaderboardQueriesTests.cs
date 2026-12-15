@@ -40,6 +40,8 @@ public class LeaderboardQueriesTests
             await Assert.That(empty.Count).IsEqualTo(0);
 
             await Assert.That(async () => await db.GetLeaderboardAsync(-1, x => x.GrassGrown + 1)).Throws<ArgumentException>();
+            await Assert.That(async () => await db.GetLeaderboardAsync(-1, x => x.GroupId)).Throws<ArgumentException>();
+            await Assert.That(async () => await db.GetLeaderboardAsync(-1, x => x.UserId)).Throws<ArgumentException>();
         }
         finally
         {
@@ -49,7 +51,7 @@ public class LeaderboardQueriesTests
     }
 
     [Test]
-    public async Task LeaderboardQueryUsesPartialCoveringIndex()
+    public async Task LeaderboardQueryUsesPrimaryKeyIndexWithoutSecondaryIndexes()
     {
         var directory = Path.Combine(Path.GetTempPath(), "cubicbot-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -60,6 +62,10 @@ public class LeaderboardQueriesTests
             await using var db = BotDatabase.CreateForPath(path);
             await db.Database.OpenConnectionAsync();
             await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'Users' AND sql IS NOT NULL";
+            var secondaryIndexCount = Convert.ToInt64(await command.ExecuteScalarAsync());
+            await Assert.That(secondaryIndexCount).IsEqualTo(0L);
+
             command.CommandText = """
                 EXPLAIN QUERY PLAN
                 SELECT UserId, GrassGrown
@@ -74,8 +80,9 @@ public class LeaderboardQueriesTests
                 details.Add(reader.GetString(3));
 
             var plan = string.Join(" | ", details);
-            await Assert.That(plan).Contains("COVERING INDEX");
-            await Assert.That(plan).DoesNotContain("USE TEMP B-TREE FOR ORDER BY");
+            await Assert.That(plan).Contains("SEARCH Users USING INDEX");
+            await Assert.That(plan).Contains("GroupId=?");
+            await Assert.That(plan).DoesNotContain("SCAN Users");
         }
         finally
         {

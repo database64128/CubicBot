@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace CubicBot.Telegram.Storage;
 
@@ -22,22 +23,33 @@ public static class DatabaseStorage
     public static async Task InitializeSchemaAsync(BotDatabase db, bool enableWal = true, CancellationToken cancellationToken = default)
     {
         var created = await db.Database.EnsureCreatedAsync(cancellationToken);
-        await db.Database.OpenConnectionAsync(cancellationToken);
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        if (created)
+        var connection = db.Database.GetDbConnection();
+        var shouldClose = connection.State != ConnectionState.Open;
+        if (shouldClose)
+            await db.Database.OpenConnectionAsync(cancellationToken);
+        try
         {
-            command.CommandText = "PRAGMA user_version = 1";
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-        command.CommandText = "PRAGMA user_version";
-        var version = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken));
-        if (version != 1)
-            throw new InvalidDataException($"Unsupported SQLite database schema version {version}.");
+            await using var command = connection.CreateCommand();
+            if (created)
+            {
+                command.CommandText = "PRAGMA user_version = 1";
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+            command.CommandText = "PRAGMA user_version";
+            var version = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken));
+            if (version != 1)
+                throw new InvalidDataException($"Unsupported SQLite database schema version {version}.");
 
-        if (enableWal)
+            if (enableWal)
+            {
+                command.CommandText = "PRAGMA journal_mode = WAL";
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+        finally
         {
-            command.CommandText = "PRAGMA journal_mode = WAL";
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            if (shouldClose)
+                await db.Database.CloseConnectionAsync();
         }
     }
 
