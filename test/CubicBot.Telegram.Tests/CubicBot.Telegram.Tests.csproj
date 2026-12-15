@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CubicBot.Telegram\CubicBot.Telegram.csproj" />
+    <ProjectReference Include="..\..\src\CubicBot.Telegram.Tool\CubicBot.Telegram.Tool.csproj" />
+    <ProjectReference Include="..\..\src\CubicBot.Telegram.Webhook\CubicBot.Telegram.Webhook.csproj" />
   </ItemGroup>
 
 </Project>

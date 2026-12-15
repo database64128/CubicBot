@@ -162,7 +162,7 @@ Configuration uses standard .NET `appsettings.json` (and environment-specific ov
 - `Bot:EnableCommands` / `Bot:EnableStats`: Top-level module switches.
 - `Bot:Commands:*`: Per-command-module switches (`EnablePersonal`, `EnableCommon`, `EnableDice`, `EnableConsentNotNeeded`, `EnableNonVegan`, `EnableLawEnforcement`, `EnablePublicServices`, `EnableChinese`, `EnableChineseTasks`, `EnableSystemd`).
 - `Bot:Stats:*`: Per-stats-collector switches (`EnableGrass`, `EnableCommandStats`, `EnableMessageCounter`, `EnableTwoTripleThree`, `EnableParenthesisEnclosure`).
-- `Webhook:*` (`CubicBot.Telegram.Webhook` only): `RoutePattern`, `Url`, and `SecretToken`.
+- `Webhook:*` (`CubicBot.Telegram.Webhook` only): `RoutePattern`, `Url`, and `SecretToken` (when configured, incoming requests must present a matching `X-Telegram-Bot-Api-Secret-Token` header; generate one with `cubic-bot-telegram-tool webhook generate-secret-token`).
 
 Standard .NET overrides apply, for example `Bot__BotToken=...` or `ConnectionStrings__BotDatabase="Data Source=/var/lib/cubicbot/data.db"` as environment variables, or `--Bot:BotToken=...` on the command line.
 
@@ -170,7 +170,7 @@ Standard .NET overrides apply, for example `Bot__BotToken=...` or `ConnectionStr
 
 Statistics and pronouns are stored in SQLite using EF Core with WAL journaling and connection pooling. The default database is `data.db` in the working directory, configured via `ConnectionStrings:BotDatabase`. The SQLite schema is versioned and unsupported versions are rejected. Run only one bot instance against a database at a time.
 
-The bot loads and updates tracked user, group and pronoun records directly; leaderboard rankings are queried from SQLite using partial covering indexes without loading the entire group. Legacy JSON data types and conversion live in `CubicBot.Telegram.Legacy`.
+The bot loads and updates tracked user, group and pronoun records directly; leaderboard rankings query only the requested group's rows via the `(GroupId, UserId)` primary key without loading other groups or maintaining per-column secondary indexes. Legacy JSON data types and conversion live in `CubicBot.Telegram.Legacy`.
 
 Updates are processed concurrently while database reads/writes for each message are serialized briefly before awaiting Telegram API calls. Incoming updates are queued in memory and may already be acknowledged to Telegram before processing, so an abrupt shutdown can lose queued updates.
 
@@ -187,6 +187,9 @@ Use `--json` and `--database` to select other paths. The destination must not ex
 ```console
 # Set bot token and start bot in long polling mode.
 $ cubic-bot-telegram-long-polling --Bot:BotToken="1234567:4TT8bAc8GHUspu3ERYn-KGcvsvGB9u_n4ddy"
+
+# Generate a webhook secret token.
+$ cubic-bot-telegram-tool webhook generate-secret-token
 
 # Or start bot in webhook mode (after configuring appsettings.json).
 $ cubic-bot-telegram-webhook
