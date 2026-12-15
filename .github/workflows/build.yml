@@ -3,7 +3,8 @@ name: Build
 on:
   push:
     branches:
-      - '**'
+      - 'master'
+      - 'renovate/**'
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
@@ -11,6 +12,13 @@ on:
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:

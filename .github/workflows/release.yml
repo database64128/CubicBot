@@ -5,6 +5,12 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  artifact-metadata: write
+  attestations: write
+  contents: write
+  id-token: write
+
 jobs:
   publish_upload:
     name: Publish and upload
