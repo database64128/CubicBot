@@ -117,12 +117,12 @@ Prerequisites: .NET 11 SDK
 dotnet build -c Release
 ```
 
-### Publish as framework-dependent
+### Publish as framework-dependent for Linux x64
 
 ```bash
-dotnet publish src/CubicBot.Telegram.LongPolling -c Release
-dotnet publish src/CubicBot.Telegram.Webhook -c Release
-dotnet publish src/CubicBot.Telegram.Tool -c Release
+dotnet publish src/CubicBot.Telegram.LongPolling -c Release -r linux-x64 --no-self-contained
+dotnet publish src/CubicBot.Telegram.Webhook -c Release -r linux-x64 --no-self-contained
+dotnet publish src/CubicBot.Telegram.Tool -c Release -r linux-x64 --no-self-contained
 ```
 
 Publish output is written to `artifacts/publish/<project>/release/`, or `release_<runtime identifier>/` for runtime-specific builds. EF Core's runtime model is not compatible with trimming or Native AOT; do not enable either for these applications.
@@ -130,27 +130,9 @@ Publish output is written to `artifacts/publish/<project>/release/`, or `release
 ### Publish as self-contained for Linux x64
 
 ```bash
-dotnet publish src/CubicBot.Telegram.LongPolling -c Release \
-    -p:PublishSingleFile=true \
-    -p:DebuggerSupport=false \
-    -p:EnableUnsafeBinaryFormatterSerialization=false \
-    -p:EnableUnsafeUTF7Encoding=false \
-    -p:InvariantGlobalization=true \
-    -r linux-x64 --self-contained
-dotnet publish src/CubicBot.Telegram.Webhook -c Release \
-    -p:PublishSingleFile=true \
-    -p:DebuggerSupport=false \
-    -p:EnableUnsafeBinaryFormatterSerialization=false \
-    -p:EnableUnsafeUTF7Encoding=false \
-    -p:InvariantGlobalization=true \
-    -r linux-x64 --self-contained
-dotnet publish src/CubicBot.Telegram.Tool -c Release \
-    -p:PublishSingleFile=true \
-    -p:DebuggerSupport=false \
-    -p:EnableUnsafeBinaryFormatterSerialization=false \
-    -p:EnableUnsafeUTF7Encoding=false \
-    -p:InvariantGlobalization=true \
-    -r linux-x64 --self-contained
+dotnet publish src/CubicBot.Telegram.LongPolling -c Release -r linux-x64 --self-contained
+dotnet publish src/CubicBot.Telegram.Webhook -c Release -r linux-x64 --self-contained
+dotnet publish src/CubicBot.Telegram.Tool -c Release -r linux-x64 --self-contained
 ```
 
 ## Configuration

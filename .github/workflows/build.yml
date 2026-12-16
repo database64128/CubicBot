@@ -3,22 +3,29 @@ name: Build
 on:
   push:
     branches:
-      - 'master'
+      - 'main'
       - 'renovate/**'
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
+      - 'icons/**'
   pull_request:
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
+      - 'icons/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
 
 jobs:
   build:
@@ -35,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup dotnet
+      - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11'
@@ -43,252 +50,20 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
+      - name: Check formatting
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet format --verify-no-changes --no-restore
+
       - name: Build
-        run: dotnet build --no-restore
+        run: dotnet build -c Release --no-restore -p:ContinuousIntegrationBuild=true
 
       - name: Test
-        run: dotnet test --no-build --verbosity normal
+        run: dotnet test -c Release --no-build --verbosity normal
 
-      # Publish
-      - name: Define MSBuild properties
-        run: echo "MSBUILD_PROPS=-p:PublishSingleFile=true -p:DebuggerSupport=false -p:EnableUnsafeBinaryFormatterSerialization=false -p:EnableUnsafeUTF7Encoding=false -p:InvariantGlobalization=true" >> $GITHUB_ENV
-
-      - name: Publish framework-dependent
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release --no-restore
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release --no-restore
-          dotnet publish src/CubicBot.Telegram.Tool -c Release --no-restore
-
-      - name: Publish self-contained for Linux ARM64
+      - name: Verify pack and publish
         if: matrix.os == 'ubuntu-latest'
         run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r linux-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r linux-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r linux-arm64 --self-contained
-
-      - name: Publish self-contained for Linux x64
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r linux-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r linux-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r linux-x64 --self-contained
-
-      - name: Publish self-contained for Windows ARM64
-        if: matrix.os == 'windows-latest'
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r win-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r win-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r win-arm64 --self-contained
-
-      - name: Publish self-contained for Windows x64
-        if: matrix.os == 'windows-latest'
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r win-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r win-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r win-x64 --self-contained
-
-      - name: Publish self-contained for macOS ARM64
-        if: matrix.os == 'macos-latest'
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r osx-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r osx-arm64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r osx-arm64 --self-contained
-
-      - name: Publish self-contained for macOS x64
-        if: matrix.os == 'macos-latest'
-        run: |
-          dotnet publish src/CubicBot.Telegram.LongPolling -c Release $MSBUILD_PROPS -r osx-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Webhook -c Release $MSBUILD_PROPS -r osx-x64 --self-contained
-          dotnet publish src/CubicBot.Telegram.Tool -c Release $MSBUILD_PROPS -r osx-x64 --self-contained
-
-      # Upload CubicBot.Telegram.LongPolling
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Linux ARM64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-linux-arm64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_linux-arm64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Linux x64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-linux-x64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_linux-x64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Linux framework-dependent
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-linux
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows ARM64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-windows-arm64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_win-arm64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows x64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-windows-x64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_win-x64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for Windows framework-dependent
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-windows
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS ARM64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-macos-arm64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_osx-arm64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS x64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-macos-x64
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release_osx-x64/
-
-      - name: Upload CubicBot.Telegram.LongPolling artifacts for macOS framework-dependent
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-app-${{ github.sha }}-macos
-          path: artifacts/publish/CubicBot.Telegram.LongPolling/release/
-
-      # Upload CubicBot.Telegram.Webhook
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Linux ARM64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-linux-arm64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_linux-arm64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Linux x64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-linux-x64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_linux-x64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Linux framework-dependent
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-linux
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Windows ARM64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-windows-arm64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_win-arm64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Windows x64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-windows-x64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_win-x64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for Windows framework-dependent
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-windows
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for macOS ARM64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-macos-arm64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_osx-arm64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for macOS x64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-macos-x64
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release_osx-x64/
-
-      - name: Upload CubicBot.Telegram.Webhook artifacts for macOS framework-dependent
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-webhook-${{ github.sha }}-macos
-          path: artifacts/publish/CubicBot.Telegram.Webhook/release/
-
-      # Upload CubicBot.Telegram.Tool
-      - name: Upload CubicBot.Telegram.Tool artifacts for Linux ARM64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-linux-arm64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_linux-arm64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for Linux x64
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-linux-x64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_linux-x64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for Linux framework-dependent
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-linux
-          path: artifacts/publish/CubicBot.Telegram.Tool/release/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for Windows ARM64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-windows-arm64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_win-arm64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for Windows x64
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-windows-x64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_win-x64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for Windows framework-dependent
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-windows
-          path: artifacts/publish/CubicBot.Telegram.Tool/release/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for macOS ARM64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-macos-arm64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_osx-arm64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for macOS x64
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-macos-x64
-          path: artifacts/publish/CubicBot.Telegram.Tool/release_osx-x64/
-
-      - name: Upload CubicBot.Telegram.Tool artifacts for macOS framework-dependent
-        if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: cubic-bot-telegram-tool-${{ github.sha }}-macos
-          path: artifacts/publish/CubicBot.Telegram.Tool/release/
+          dotnet pack src/CubicBot.Telegram -c Release --no-build -p:ContinuousIntegrationBuild=true
+          for project in LongPolling Webhook Tool; do
+            dotnet publish "src/CubicBot.Telegram.$project" -c Release --no-build -p:ContinuousIntegrationBuild=true
+          done
