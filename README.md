@@ -155,7 +155,7 @@ dotnet publish src/CubicBot.Telegram.Tool -c Release \
 
 ## Configuration
 
-Configuration uses standard .NET `appsettings.json` (and environment-specific overrides such as `appsettings.Production.json` or `appsettings.systemd.json`), environment variables, and command-line arguments:
+Configuration uses standard .NET `appsettings.json` (and environment-specific overrides such as `appsettings.Production.json`), environment variables, and command-line arguments:
 
 - `ConnectionStrings:BotDatabase`: SQLite connection string (default: `Data Source=data.db`).
 - `Bot:BotToken`: Telegram bot token (required).

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddSystemd();
 builder.Services.AddCubicBot(builder.Configuration);
 builder.Services.Configure<WebhookOptions>(builder.Configuration.GetSection(WebhookOptions.SectionName));
 builder.Services.ConfigureTelegramBot<JsonOptions>(opt => opt.SerializerOptions);

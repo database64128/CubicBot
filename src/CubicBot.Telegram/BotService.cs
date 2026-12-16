@@ -37,80 +37,133 @@ public abstract partial class BotService : IHostedService, IDisposable
 
     public ChannelWriter<Update> UpdateWriter { get; }
 
-    protected CancellationTokenSource? Cts { get; private set; }
-    private Task? _handleUpdatesTask;
+    private CancellationTokenSource? _cts;
+    private Task? _runTask;
 
-    public virtual Task StartAsync(CancellationToken cancellationToken) => StartBotAsync(cancellationToken);
-
-    protected async Task<(TelegramBotClient, CancellationTokenSource)> StartBotAsync(CancellationToken cancellationToken = default)
+    protected virtual void ValidateOptions()
     {
         if (string.IsNullOrWhiteSpace(_options.BotToken))
             throw new InvalidOperationException("Bot token is not configured. Set 'Bot:BotToken' in appsettings.json, environment variables (Bot__BotToken), or command-line arguments.");
+    }
 
-        await DatabaseStorage.InitializeAsync(_dbFactory, cancellationToken);
+    public virtual async Task StartAsync(CancellationToken cancellationToken)
+    {
+        ValidateOptions();
 
         TelegramBotClientOptions options = new(_options.BotToken)
         {
             RetryCount = 7,
         };
         TelegramBotClient bot = new(options, _httpClient);
-        User me;
 
-        while (true)
+        await DatabaseStorage.InitializeAsync(_dbFactory, cancellationToken);
+
+        _cts = new CancellationTokenSource();
+        _runTask = Task.Run(() => RunAsync(bot, _cts.Token));
+    }
+
+    protected virtual Task RunBotAsync(ITelegramBotClient botClient, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task RunAsync(TelegramBotClient bot, CancellationToken stoppingToken)
+    {
+        try
         {
-            try
-            {
-                me = await bot.GetMe(cancellationToken);
-                break;
-            }
-            catch (RequestException ex)
-            {
-                _logger.LogWarning(ex, "Failed to get bot info, retrying in 30 seconds");
-                await Task.Delay(s_startupRetryInterval, cancellationToken);
-            }
+            User me = await RetryTelegramRequestAsync(
+                ct => bot.GetMe(ct),
+                "Failed to get bot info",
+                stoppingToken);
+
+            if (string.IsNullOrEmpty(me.Username))
+                throw new InvalidOperationException("Bot username is null or empty.");
+
+            var updateHandler = new UpdateHandler(me.Username, _options, _dbFactory, _logger, bot);
+
+            await RetryTelegramRequestAsync(
+                updateHandler.RegisterCommandsAsync,
+                "Failed to register commands",
+                stoppingToken);
+
+            LogStartedBot(me.Username, me.Id);
+
+            using var runCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            Task handleUpdatesTask = RunAndCancelOnFaultAsync(() => updateHandler.RunAsync(_updateReader, runCts.Token), runCts);
+            Task botTask = RunAndCancelOnFaultAsync(() => RunBotAsync(bot, runCts.Token), runCts);
+
+            await Task.WhenAll(handleUpdatesTask, botTask);
         }
-
-        if (string.IsNullOrEmpty(me.Username))
-            throw new InvalidOperationException("Bot username is null or empty.");
-
-        var updateHandler = new UpdateHandler(me.Username, _options, _dbFactory, _logger, bot);
-
-        while (true)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            try
-            {
-                await updateHandler.RegisterCommandsAsync(cancellationToken);
-                break;
-            }
-            catch (RequestException ex)
-            {
-                _logger.LogWarning(ex, "Failed to register commands, retrying in 30 seconds");
-                await Task.Delay(s_startupRetryInterval, cancellationToken);
-            }
+            // Normal shutdown.
         }
-
-        LogStartedBot(me.Username, me.Id);
-
-        Cts = new CancellationTokenSource();
-        _handleUpdatesTask = updateHandler.RunAsync(_updateReader, Cts.Token);
-        _ = _handleUpdatesTask.ContinueWith(t =>
+        catch (Exception ex)
         {
-            _logger.LogCritical(t.Exception, "Update processing stopped; stopping the bot");
-            UpdateWriter.TryComplete(t.Exception);
+            _logger.LogCritical(ex, "Bot execution stopped; stopping the bot");
+            UpdateWriter.TryComplete(ex);
             _lifetime.StopApplication();
-        }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+    }
 
-        return (bot, Cts);
+    private static async Task RunAndCancelOnFaultAsync(Func<Task> action, CancellationTokenSource cts)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception)
+        {
+            if (!cts.IsCancellationRequested)
+            {
+                await cts.CancelAsync();
+            }
+
+            throw;
+        }
+    }
+
+    protected async Task<T> RetryTelegramRequestAsync<T>(Func<CancellationToken, Task<T>> action, string failureMessage, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                return await action(cancellationToken);
+            }
+            catch (RequestException ex)
+            {
+                LogTelegramRequestFailed(ex, failureMessage);
+                await Task.Delay(s_startupRetryInterval, cancellationToken);
+            }
+        }
+    }
+
+    protected async Task RetryTelegramRequestAsync(Func<CancellationToken, Task> action, string failureMessage, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                await action(cancellationToken);
+                return;
+            }
+            catch (RequestException ex)
+            {
+                LogTelegramRequestFailed(ex, failureMessage);
+                await Task.Delay(s_startupRetryInterval, cancellationToken);
+            }
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Started Telegram bot: @{BotUsername} ({BotId})")]
     private partial void LogStartedBot(string botUsername, long botId);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{FailureMessage}, retrying in 30 seconds")]
+    private partial void LogTelegramRequestFailed(Exception ex, string failureMessage);
+
     protected static readonly TimeSpan s_startupRetryInterval = TimeSpan.FromSeconds(30);
 
     public virtual async Task StopAsync(CancellationToken cancellationToken)
     {
-        if (Cts is null)
+        if (_cts is null)
         {
             return;
         }
@@ -119,13 +172,13 @@ public abstract partial class BotService : IHostedService, IDisposable
 
         try
         {
-            await Cts.CancelAsync();
+            await _cts.CancelAsync();
         }
         finally
         {
-            if (_handleUpdatesTask is not null)
+            if (_runTask is not null)
             {
-                await _handleUpdatesTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await _runTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
     }
@@ -140,7 +193,7 @@ public abstract partial class BotService : IHostedService, IDisposable
     {
         if (disposing)
         {
-            Cts?.Dispose();
+            _cts?.Dispose();
         }
     }
 }

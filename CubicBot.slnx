@@ -17,10 +17,6 @@
     <File Path="systemd/system/cubic-bot-telegram-long-polling.service" />
     <File Path="systemd/system/cubic-bot-telegram-webhook.service" />
   </Folder>
-  <Folder Name="/Solution Items/systemd/user/">
-    <File Path="systemd/user/cubic-bot-telegram-long-polling.service" />
-    <File Path="systemd/user/cubic-bot-telegram-webhook.service" />
-  </Folder>
   <Project Path="src/CubicBot.Telegram.LongPolling/CubicBot.Telegram.LongPolling.csproj" />
   <Project Path="src/CubicBot.Telegram.Tool/CubicBot.Telegram.Tool.csproj" />
   <Project Path="src/CubicBot.Telegram.Webhook/CubicBot.Telegram.Webhook.csproj" />
